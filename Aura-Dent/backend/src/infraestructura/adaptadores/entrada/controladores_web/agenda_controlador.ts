@@ -40,10 +40,14 @@ function aNotaDto(nota: NotaClinica) {
 
 const ESTADOS_ERROR: Record<string, number> = {
   CITA_NO_ENCONTRADA: 404,
+  NOTA_NO_ENCONTRADA: 404,
+  NO_AUTORIZADO: 403,
   CITA_ASIGNADA: 409,
   ESTADO_INVALIDO: 409,
   DATOS_INVALIDOS: 400
 };
+
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function responderError(res: Response, error: unknown): void {
   const codigo = error instanceof ErrorAplicacion ? error.codigo : 'ERROR';
@@ -90,7 +94,11 @@ export function crearAgendaControlador(
     }
   });
 
-  router.post('/citas/:id/asignar', async (req: Request, res: Response) => {
+  router.post('/citas/:id/asignar', autorizar('Odontologo'), async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(400).json({ mensaje: 'Identificador de cita inválido.' });
+      return;
+    }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
       const cita = await asignarCita.asignar(usuarioId as string, req.params.id);
@@ -105,6 +113,10 @@ export function crearAgendaControlador(
   });
 
   router.get('/citas/:id/notas', async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(400).json({ mensaje: 'Identificador de cita inválido.' });
+      return;
+    }
     try {
       const notas = await listarNotasCita.listar(req.params.id);
       res.json(notas.map(aNotaDto));
@@ -113,7 +125,11 @@ export function crearAgendaControlador(
     }
   });
 
-  router.post('/citas/:id/notas', async (req: Request, res: Response) => {
+  router.post('/citas/:id/notas', autorizar('Odontologo'), async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(400).json({ mensaje: 'Identificador de cita inválido.' });
+      return;
+    }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
       const nota = await agregarNota.agregar(usuarioId as string, req.params.id, req.body.contenido);
@@ -123,19 +139,28 @@ export function crearAgendaControlador(
     }
   });
 
-  router.put('/citas/:id/notas', async (req: Request, res: Response) => {
+  router.put('/citas/notas/:id', autorizar('Odontologo'), async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(400).json({ mensaje: 'Identificador de nota inválido.' });
+      return;
+    }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
-      const nota = await actualizarNota.actualizar(req.params.id, req.body.contenido);
-      res.status(201).json(aNotaDto(nota));
+      const nota = await actualizarNota.actualizar(req.params.id, req.body.contenido, usuarioId);
+      res.json(aNotaDto(nota));
     } catch (error) {
       responderError(res, error);
     }
   });
 
-  router.delete('/citas/notas/:id', async (req: Request, res: Response) => {
+  router.delete('/citas/notas/:id', autorizar('Odontologo'), async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(400).json({ mensaje: 'Identificador de nota inválido.' });
+      return;
+    }
     try {
-      await eliminarNota.eliminar(req.params.id);
+      const { usuarioId } = req as SolicitudAutenticada;
+      await eliminarNota.eliminar(req.params.id, usuarioId);
       res.status(204).send();
     } catch (error) {
       responderError(res, error);

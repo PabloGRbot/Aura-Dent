@@ -9,6 +9,10 @@ export interface PacienteRecepcion {
   dniCe: string;
   fechaNacimiento?: string | null;
   alergias?: string | null;
+  telefono?: string | null;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
   rol: string;
   odontologoAsignadoId: string | null;
   passwordTemporal?: string;
@@ -21,6 +25,10 @@ export interface DatosPaciente {
   dniCe: string;
   fechaNacimiento?: string | null;
   alergias?: string | null;
+  telefono: string;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
   odontologoAsignadoId?: string | null;
 }
 
@@ -33,16 +41,27 @@ export interface DatosCitaPresencial {
   odontologoId?: string | null;
 }
 
-export function listarCitasRecepcion(pagina=1,q=''): Promise<CitaAgenda[]> {
-  return peticion<CitaAgenda[]>(`/api/recepcion/citas?pagina=${pagina}&q=${encodeURIComponent(q)}`);
+export function listarCitasRecepcion(pagina = 1, q = '', limite = 10): Promise<CitaAgenda[]> {
+  return peticion<CitaAgenda[]>(
+    `/api/recepcion/citas?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
-export function listarPagosRecepcion(pagina=1,q=''): Promise<PagoDetalle[]> {
-  return peticion<PagoDetalle[]>(`/api/recepcion/pagos?pagina=${pagina}&q=${encodeURIComponent(q)}`);
+export function listarPagosRecepcion(pagina = 1, q = '', limite = 10): Promise<PagoDetalle[]> {
+  return peticion<PagoDetalle[]>(
+    `/api/recepcion/pagos?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
-export function listarPacientesRecepcion(pagina=1,q='',odontologoFiltro=''): Promise<PacienteRecepcion[]> {
-  return peticion<PacienteRecepcion[]>(`/api/recepcion/pacientes?pagina=${pagina}&q=${encodeURIComponent(q)}&odontologoFiltro=${encodeURIComponent(odontologoFiltro)}`);
+export function listarPacientesRecepcion(
+  pagina = 1,
+  q = '',
+  odontologoFiltro = '',
+  limite = 10
+): Promise<PacienteRecepcion[]> {
+  return peticion<PacienteRecepcion[]>(
+    `/api/recepcion/pacientes?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}&odontologoFiltro=${encodeURIComponent(odontologoFiltro)}`
+  );
 }
 
 export function crearPacienteRecepcion(datos: DatosPaciente): Promise<PacienteRecepcion & { passwordTemporal: string }> {
@@ -87,16 +106,28 @@ export interface SolicitudEmitirComprobante {
   razonSocial?: string | null;
 }
 
-export function listarComprobantesRecepcion(pagina=1): Promise<Comprobante[]> {
-  return peticion<Comprobante[]>(`/api/recepcion/comprobantes?pagina=${pagina}`);
+export function listarComprobantesRecepcion(
+  pagina = 1,
+  q = '',
+  limite = 10
+): Promise<Comprobante[]> {
+  return peticion<Comprobante[]>(
+    `/api/recepcion/comprobantes?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
 export function listarMisComprobantes(pagina=1): Promise<Comprobante[]> {
   return peticion<Comprobante[]>(`/api/comprobantes/mis-comprobantes?pagina=${pagina}`);
 }
 
-export function listarComprobantesAdmin(pagina=1): Promise<Comprobante[]> {
-  return peticion<Comprobante[]>(`/api/comprobantes?pagina=${pagina}`);
+export function listarComprobantesAdmin(
+  pagina = 1,
+  q = '',
+  limite = 10
+): Promise<Comprobante[]> {
+  return peticion<Comprobante[]>(
+    `/api/comprobantes?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
 export function obtenerComprobante(id: string): Promise<Comprobante> {

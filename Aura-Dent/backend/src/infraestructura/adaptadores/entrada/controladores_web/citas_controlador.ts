@@ -16,6 +16,7 @@ import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
 import { autorizar, SolicitudAutenticada } from '../middlewares/autenticacion_middleware';
 
 const DURACION_POR_DEFECTO = 30;
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function aPagoDto(pago: Pago | null) {
   if (!pago) {
@@ -102,14 +103,28 @@ export function crearCitasControlador(
   }
 
   router.post('/reservas', autenticar, autorizar('Paciente'), async (req: Request, res: Response) => {
+    const { odontologoId, fecha, duracionMinutos } = req.body ?? {};
+    if (typeof odontologoId !== 'string' || !ES_UUID.test(odontologoId)) {
+      res.status(400).json({ mensaje: 'Selecciona un odontólogo válido.' });
+      return;
+    }
+    const fechaCita = new Date(fecha);
+    if (!Number.isFinite(fechaCita.getTime())) {
+      res.status(400).json({ mensaje: 'La fecha de la reserva no es válida.' });
+      return;
+    }
+    const duracion = duracionMinutos === undefined ? DURACION_POR_DEFECTO : Number(duracionMinutos);
+    if (!Number.isInteger(duracion) || duracion < 15 || duracion > 180) {
+      res.status(400).json({ mensaje: 'La duración debe ser entre 15 y 180 minutos.' });
+      return;
+    }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
-      const { odontologoId, fecha, duracionMinutos } = req.body;
       const reserva = await crearReservaTemporal.crearReservaTemporal({
         pacienteId: usuarioId as string,
         odontologoId,
-        fecha: new Date(fecha),
-        duracionMinutos
+        fecha: fechaCita,
+        duracionMinutos: duracion
       });
       res.status(201).json(reserva);
     } catch (error) {
@@ -122,6 +137,10 @@ export function crearCitasControlador(
     autenticar,
     autorizar('Paciente'),
     async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(400).json({ mensaje: 'Identificador de reserva inválido.' });
+      return;
+    }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
       const cita = await confirmarCita.confirmarCita(req.params.id, req.body.pagoId, usuarioId);
@@ -137,12 +156,21 @@ export function crearCitasControlador(
     autenticar,
     autorizar('Paciente'),
     async (req: Request, res: Response) => {
+      const { fecha, duracionMinutos, servicio, odontologoId } = req.body ?? {};
+      if (odontologoId !== undefined && odontologoId !== null && (typeof odontologoId !== 'string' || !ES_UUID.test(odontologoId))) {
+        res.status(400).json({ mensaje: 'El odontólogo seleccionado no es válido.' });
+        return;
+      }
+      const fechaCita = new Date(fecha);
+      if (!Number.isFinite(fechaCita.getTime())) {
+        res.status(400).json({ mensaje: 'La fecha de la cita no es válida.' });
+        return;
+      }
       try {
         const { usuarioId } = req as SolicitudAutenticada;
-        const { fecha, duracionMinutos, servicio, odontologoId } = req.body;
         const resultado = await crearCita.crearCita({
           pacienteId: usuarioId as string,
-          fecha: new Date(fecha),
+          fecha: fechaCita,
           duracionMinutos: duracionMinutos ?? DURACION_POR_DEFECTO,
           servicio: servicio ?? null,
           odontologoId: odontologoId ?? null
@@ -184,13 +212,21 @@ export function crearCitasControlador(
     autenticar,
     autorizar('Paciente'),
     async (req: Request, res: Response) => {
+      if (!ES_UUID.test(req.params.id)) {
+        res.status(400).json({ mensaje: 'Identificador de cita inválido.' });
+        return;
+      }
+      const referencia = typeof req.body?.referenciaQr === 'string' ? req.body.referenciaQr.trim() : '';
+      if (!referencia || referencia.length > 120) {
+        res.status(400).json({ mensaje: 'La referencia de pago es obligatoria (máximo 120 caracteres).' });
+        return;
+      }
       try {
         const { usuarioId } = req as SolicitudAutenticada;
-        const { referenciaQr } = req.body;
         const resultado = await pagarCita.pagarCita(
           usuarioId as string,
           req.params.id,
-          referenciaQr
+          referencia
         );
         res.json(aCitaDto(resultado.cita, resultado.pago));
       } catch (error) {

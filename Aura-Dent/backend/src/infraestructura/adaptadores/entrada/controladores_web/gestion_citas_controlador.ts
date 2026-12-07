@@ -68,8 +68,11 @@ export function crearGestionCitasControlador(pool:Pool,gestion:GestionCitasPostg
   }catch(e){errorGestion(res,e);}});
   r.get('/devoluciones',autenticar,autorizar('Paciente','Recepcion','Administrador'),async(req,res)=>{try{
     const a=req as SolicitudAutenticada,p=paginacion(req.query.pagina,req.query.limite);
+    const q=`%${String(req.query.q ?? '').slice(0,100).replace(/[\\%_]/g,'\\$&')}%`;
     res.json((await pool.query(`SELECT d.*,u.nombres||' '||u.apellidos paciente_nombre FROM devoluciones d JOIN citas c ON c.id=d.cita_id JOIN usuarios u ON u.id=c.paciente_id
-      WHERE ($1::uuid IS NULL OR c.paciente_id=$1) ORDER BY d.solicitada_en DESC,d.id DESC LIMIT $2 OFFSET $3`,[a.rol==='Paciente'?a.usuarioId:null,p.limite,p.offset])).rows);
+      WHERE ($1::uuid IS NULL OR c.paciente_id=$1)
+        AND (u.nombres||' '||u.apellidos||' '||u.dni_ce||' '||coalesce(d.referencia,'')||' '||d.estado) ILIKE $4
+      ORDER BY d.solicitada_en DESC,d.id DESC LIMIT $2 OFFSET $3`,[a.rol==='Paciente'?a.usuarioId:null,p.limite,p.offset,q])).rows);
   }catch(e){errorGestion(res,e);}});
   r.post('/devoluciones/:id/entregar',autenticar,autorizar('Recepcion','Administrador'),async(req,res)=>{try{
     idValido(req.params.id);res.json(await gestion.entregar(req.params.id,(req as SolicitudAutenticada).usuarioId!,texto(req.body.referencia,'Referencia de entrega')));

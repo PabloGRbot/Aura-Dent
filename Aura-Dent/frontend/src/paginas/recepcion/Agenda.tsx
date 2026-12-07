@@ -12,15 +12,28 @@ import {
 import { listarOdontologos, Odontologo } from '../../api/odontologos';
 import { ETIQUETA_ESTADO, formatearFecha } from '../../formato';
 import { CitaAgenda } from '../../tipos';
-import { CATALOGO_SERVICIOS, formatearSoles } from '../../catalogo_servicios';
+import { CATALOGO_SERVICIOS } from '../../catalogo_servicios';
 import { CampoFecha } from '../../componentes/CampoFecha';
 import { obtenerDisponibilidad, Intervalo, duracionServicio, hoyLima, aceptarPolitica, obtenerPolitica } from '../../api/gestion_citas';
 import { PoliticaCitas } from '../../componentes/PoliticaCitas';
 import { AccionesCita } from '../../componentes/AccionesCita';
-import { Paginador } from '../../componentes/Paginador';
+import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
+import {
+  limpiarOpcional,
+  limpiarTexto,
+  soloDigitos,
+  soloLetrasNombre,
+  validarDniCeSoloNumeros,
+  validarEmailCampo,
+  validarFechaNacimientoCampo,
+  validarNombreCampo,
+  validarTelefonoSoloNumeros
+} from '../../utilidades/validaciones';
 
 export function AgendaRecepcion() {
-  const [pagina,setPagina]=useState(1);
+  const [pagina, setPagina] = useState(1);
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
   const [intervalos,setIntervalos]=useState<Intervalo[]>([]);
   const [aceptaPolitica,setAceptaPolitica]=useState(false);
   const [citas, setCitas] = useState<CitaAgenda[]>([]);
@@ -48,20 +61,28 @@ export function AgendaRecepcion() {
     apellidos: '',
     email: '',
     dniCe: '',
+    telefono: '',
+    domicilio: null,
+    ocupacion: null,
+    estadoCivil: null,
     fechaNacimiento: null,
     alergias: null
   });
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
+    if (pagina > 1) setCargandoMas(true);
     try {
-      setCitas(await listarCitasRecepcion(pagina,busqueda));
+      const resultado = await listarCitasRecepcion(pagina, busqueda, LIMITE_LISTADO);
+      setCitas((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
+      setHayMas(resultado.length === LIMITE_LISTADO);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setCargando(false);
+      setCargandoMas(false);
     }
-  }, [pagina,busqueda]);
+  }, [pagina, busqueda]);
   useEffect(()=>{setIntervalos([]);setCitaForm(f=>({...f,hora:''}));if(!citaForm.odontologoId||!citaForm.fecha)return;let vivo=true;
     obtenerDisponibilidad(citaForm.odontologoId,citaForm.fecha,duracionServicio(citaForm.servicio ?? 'Consulta general')).then(d=>{if(vivo)setIntervalos(d.intervalos);}).catch(e=>{if(vivo)setCitaError(e.message);});return()=>{vivo=false;};
   },[citaForm.odontologoId,citaForm.fecha,citaForm.servicio]);
@@ -94,6 +115,10 @@ export function AgendaRecepcion() {
       apellidos: '',
       email: '',
       dniCe: '',
+      telefono: '',
+      domicilio: null,
+      ocupacion: null,
+      estadoCivil: null,
       fechaNacimiento: null,
       alergias: null
     });
@@ -110,28 +135,61 @@ export function AgendaRecepcion() {
     setMensajeExito(null);
     setCitaCargando(true);
     try {
-      if(!aceptaPolitica)throw new Error('Registra la aceptación de la política por el paciente.');
-      let pacienteId=citaForm.pacienteId;
+      if (!citaForm.odontologoId) throw new Error('Selecciona un odontólogo.');
+      if (!citaForm.fecha) throw new Error('Selecciona la fecha de la cita.');
+      if (!citaForm.hora) throw new Error('Selecciona una hora disponible.');
+      if (!aceptaPolitica) throw new Error('Registra la aceptación de la política por el paciente.');
+
+      let pacienteId = citaForm.pacienteId;
+      if (modoPaciente === 'registrado' && !pacienteId) {
+        throw new Error('Selecciona un paciente.');
+      }
       if (modoPaciente === 'nuevo') {
+        const errorNombres = validarNombreCampo(pacienteNuevo.nombres, 'El nombre del paciente');
+        if (errorNombres) throw new Error(errorNombres);
+        const errorApellidos = validarNombreCampo(
+          pacienteNuevo.apellidos,
+          'Los apellidos del paciente'
+        );
+        if (errorApellidos) throw new Error(errorApellidos);
+        const errorEmail = validarEmailCampo(pacienteNuevo.email);
+        if (errorEmail) throw new Error(errorEmail);
+        const errorDni = validarDniCeSoloNumeros(pacienteNuevo.dniCe);
+        if (errorDni) throw new Error(errorDni);
+        const errorTel = validarTelefonoSoloNumeros(pacienteNuevo.telefono);
+        if (errorTel) throw new Error(errorTel);
+        const errorFecha = validarFechaNacimientoCampo(pacienteNuevo.fechaNacimiento);
+        if (errorFecha) throw new Error(errorFecha);
+
         const creado = await crearPacienteRecepcion({
-          nombres: pacienteNuevo.nombres,
-          apellidos: pacienteNuevo.apellidos,
-          email: pacienteNuevo.email,
-          dniCe: pacienteNuevo.dniCe,
-          fechaNacimiento: pacienteNuevo.fechaNacimiento ?? null,
-          alergias: pacienteNuevo.alergias ?? null
+          nombres: limpiarTexto(pacienteNuevo.nombres),
+          apellidos: limpiarTexto(pacienteNuevo.apellidos),
+          email: pacienteNuevo.email.trim().toLowerCase(),
+          dniCe: pacienteNuevo.dniCe.trim(),
+          telefono: pacienteNuevo.telefono.trim(),
+          domicilio: limpiarOpcional(pacienteNuevo.domicilio),
+          ocupacion: limpiarOpcional(pacienteNuevo.ocupacion),
+          estadoCivil: limpiarOpcional(pacienteNuevo.estadoCivil),
+          fechaNacimiento: pacienteNuevo.fechaNacimiento || null,
+          alergias: limpiarOpcional(pacienteNuevo.alergias)
         });
+        setPacientes((prev) => [
+          ...prev,
+          { id: creado.id, nombres: creado.nombres, apellidos: creado.apellidos, dniCe: creado.dniCe }
+        ]);
         setCitaForm((prev) => ({ ...prev, pacienteId: creado.id }));
-        pacienteId=creado.id;
+        pacienteId = creado.id;
         setModoPaciente('registrado');
         setMensajeExito(
           `Paciente creado. Contraseña temporal: ${creado.passwordTemporal}. Compártela con el paciente.`
         );
       }
-      const politica=await obtenerPolitica();await aceptarPolitica(politica.version,pacienteId);
+      const politica = await obtenerPolitica();
+      await aceptarPolitica(politica.version, pacienteId);
       await crearCitaRecepcion({
         ...citaForm,
         pacienteId,
+        duracionMinutos: duracionServicio(citaForm.servicio ?? 'Consulta general'),
         fecha: new Date(`${citaForm.fecha}T${citaForm.hora}:00-05:00`).toISOString()
       });
       setCitaPresencialAbierta(false);
@@ -294,44 +352,87 @@ export function AgendaRecepcion() {
               ) : (
                 <>
                   <label>
-                    Nombres
+                    Nombres *
                     <input
                       value={pacienteNuevo.nombres}
                       onChange={(e) =>
-                        setPacienteNuevo((prev) => ({ ...prev, nombres: e.target.value }))
+                        setPacienteNuevo((prev) => ({
+                          ...prev,
+                          nombres: soloLetrasNombre(e.target.value)
+                        }))
                       }
+                      maxLength={100}
                       required
                     />
                   </label>
                   <label>
-                    Apellidos
+                    Apellidos *
                     <input
                       value={pacienteNuevo.apellidos}
                       onChange={(e) =>
-                        setPacienteNuevo((prev) => ({ ...prev, apellidos: e.target.value }))
+                        setPacienteNuevo((prev) => ({
+                          ...prev,
+                          apellidos: soloLetrasNombre(e.target.value)
+                        }))
                       }
+                      maxLength={100}
                       required
                     />
                   </label>
                   <label>
-                    Email
+                    Email *
                     <input
                       type="email"
                       value={pacienteNuevo.email}
                       onChange={(e) =>
                         setPacienteNuevo((prev) => ({ ...prev, email: e.target.value }))
                       }
+                      maxLength={150}
                       required
                     />
                   </label>
                   <label>
-                    DNI / CE
+                    DNI / CE *
                     <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      minLength={8}
+                      maxLength={12}
                       value={pacienteNuevo.dniCe}
                       onChange={(e) =>
-                        setPacienteNuevo((prev) => ({ ...prev, dniCe: e.target.value }))
+                        setPacienteNuevo((prev) => ({ ...prev, dniCe: soloDigitos(e.target.value) }))
                       }
+                      placeholder="Ej. 45891234"
                       required
+                    />
+                  </label>
+                  <label>
+                    Teléfono *
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      minLength={9}
+                      maxLength={9}
+                      value={pacienteNuevo.telefono}
+                      onChange={(e) =>
+                        setPacienteNuevo((prev) => ({
+                          ...prev,
+                          telefono: soloDigitos(e.target.value)
+                        }))
+                      }
+                      placeholder="Ej. 999888777"
+                      required
+                    />
+                  </label>
+                  <label>
+                    Domicilio (opcional)
+                    <input
+                      value={pacienteNuevo.domicilio ?? ''}
+                      onChange={(e) =>
+                        setPacienteNuevo((prev) => ({ ...prev, domicilio: e.target.value || null }))
+                      }
                     />
                   </label>
                   <label>
@@ -365,7 +466,7 @@ export function AgendaRecepcion() {
                 >
                   {CATALOGO_SERVICIOS.map((s) => (
                     <option key={s.nombre} value={s.nombre}>
-                      {s.nombre} ({formatearSoles(s.precio)})
+                      {s.nombre}
                     </option>
                   ))}
                 </Selector>
@@ -420,14 +521,19 @@ export function AgendaRecepcion() {
               <button type="button" className="boton-secundario" onClick={cerrarCitaPresencial}>
                 Cancelar
               </button>
-              <button type="submit" disabled={citaCargando}>
+              <button type="submit" className="boton-primario" disabled={citaCargando}>
                 {citaCargando ? 'Registrando...' : 'Registrar cita'}
               </button>
             </div>
           </form>
         </div>
       )}
-      <Paginador pagina={pagina} cantidad={citas.length} onCambiar={setPagina}/>
+      <VerMas
+        hayMas={hayMas}
+        cargando={cargandoMas}
+        cantidadMostrada={citas.length}
+        onVerMas={() => setPagina((p) => p + 1)}
+      />
     </section>
   );
 }

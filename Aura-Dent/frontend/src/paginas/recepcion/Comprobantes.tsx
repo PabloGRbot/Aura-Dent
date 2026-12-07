@@ -1,11 +1,17 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { Selector } from '../../componentes/Selector';
-import { Paginador } from '../../componentes/Paginador';
+import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
 import { useConfirmacion } from '../../componentes/Confirmacion';
-import { anularComprobante, emitirComprobante, listarComprobantesRecepcion } from '../../api/recepcion';
-import { listarPagosRecepcion } from '../../api/recepcion';
+import {
+  anularComprobante,
+  emitirComprobante,
+  listarComprobantesRecepcion,
+  listarPagosRecepcion
+} from '../../api/recepcion';
 import { Comprobante, PagoDetalle } from '../../tipos';
 import { formatearSoles } from '../../catalogo_servicios';
+import { generarPdfComprobante, PdfComprobanteGenerado } from '../../utilidades/comprobantePdf';
+import { ModalPdfComprobante } from '../../componentes/ModalPdfComprobante';
 
 const TIPOS: { valor: 'BOLETA' | 'FACTURA'; etiqueta: string }[] = [
   { valor: 'BOLETA', etiqueta: 'Boleta' },
@@ -13,10 +19,18 @@ const TIPOS: { valor: 'BOLETA' | 'FACTURA'; etiqueta: string }[] = [
 ];
 
 export function ComprobantesRecepcion() {
-  const [pagina,setPagina]=useState(1);
+  const [pagina, setPagina] = useState(1);
+  const [busqueda, setBusqueda] = useState('');
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
   const confirmar = useConfirmacion();
   const [comprobantes, setComprobantes] = useState<Comprobante[]>([]);
+  const [emitidosIds, setEmitidosIds] = useState<Set<string>>(new Set());
   const [pagos, setPagos] = useState<PagoDetalle[]>([]);
+  const [pagosBusqueda, setPagosBusqueda] = useState<PagoDetalle[]>([]);
+  const [busquedaPago, setBusquedaPago] = useState('');
+  const [buscandoPagos, setBuscandoPagos] = useState(false);
+  const [pagoSeleccionado, setPagoSeleccionado] = useState<PagoDetalle | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -30,29 +44,101 @@ export function ComprobantesRecepcion() {
     razonSocial: ''
   });
   const [emitirCargando, setEmitirCargando] = useState(false);
+  const [pdfActivo, setPdfActivo] = useState<(PdfComprobanteGenerado & { titulo: string }) | null>(null);
 
   const cargar = useCallback(async () => {
+    if (pagina > 1) setCargandoMas(true);
     try {
-      const [cs, ps] = await Promise.all([listarComprobantesRecepcion(pagina), listarPagosRecepcion()]);
-      setComprobantes(cs);
+      const [cs, ps, todosEmitidos] = await Promise.all([
+        listarComprobantesRecepcion(pagina, busqueda, LIMITE_LISTADO),
+        listarPagosRecepcion(1, '', 100),
+        listarComprobantesRecepcion(1, '', 100)
+      ]);
+      setComprobantes((prev) => (pagina === 1 ? cs : combinarSinDuplicados(prev, cs)));
+      setHayMas(cs.length === LIMITE_LISTADO);
       setPagos(ps);
+      setEmitidosIds(new Set(todosEmitidos.filter((c) => c.estado === 'EMITIDO').map((c) => c.pagoId)));
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setCargando(false);
+      setCargandoMas(false);
     }
-  }, [pagina]);
+  }, [pagina, busqueda]);
+
+  const recargar = useCallback(() => {
+    if (pagina !== 1) {
+      setPagina(1);
+    } else {
+      void cargar();
+    }
+  }, [cargar, pagina]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
 
-  const pagosAprobados = pagos.filter((p) => p.estado === 'APROBADO');
+  useEffect(() => {
+    if (!emitirAbierta) return;
+    const termino = busquedaPago.trim();
+    const temporizador = window.setTimeout(async () => {
+      setBuscandoPagos(true);
+      try {
+        const resultados = await listarPagosRecepcion(1, termino);
+        setPagosBusqueda(resultados);
+      } catch {
+        setPagosBusqueda([]);
+      } finally {
+        setBuscandoPagos(false);
+      }
+    }, 250);
 
-  const pagosConComprobanteEmitido = new Set(
-    comprobantes.filter((c) => c.estado === 'EMITIDO').map((c) => c.pagoId)
-  );
-  const pagosDisponibles = pagosAprobados.filter((p) => !pagosConComprobanteEmitido.has(p.id));
+    return () => window.clearTimeout(temporizador);
+  }, [busquedaPago, emitirAbierta]);
+
+  useEffect(() => {
+    return () => {
+      if (pdfActivo) {
+        URL.revokeObjectURL(pdfActivo.url);
+      }
+    };
+  }, [pdfActivo]);
+
+  const pagosDisponibles = useMemo(() => {
+    const origen = emitirAbierta && pagosBusqueda.length > 0 ? pagosBusqueda : pagos;
+    const termino = busquedaPago.trim().toLowerCase();
+    return origen.filter((p) => {
+      if (p.estado !== 'APROBADO' || emitidosIds.has(p.id)) {
+        return false;
+      }
+      if (!termino) return true;
+      return (
+        p.pacienteNombre.toLowerCase().includes(termino) ||
+        p.pacienteDni.toLowerCase().includes(termino) ||
+        (p.servicio ?? '').toLowerCase().includes(termino) ||
+        p.id.toLowerCase().includes(termino)
+      );
+    });
+  }, [busquedaPago, emitirAbierta, pagos, pagosBusqueda, emitidosIds]);
+
+  const abrirPdf = (comprobante: Comprobante, pago?: PagoDetalle | null) => {
+    if (pdfActivo) {
+      URL.revokeObjectURL(pdfActivo.url);
+    }
+    const generado = generarPdfComprobante(comprobante, pago);
+    const numero = `${comprobante.serie}-${String(comprobante.correlativo).padStart(6, '0')}`;
+    setPdfActivo({
+      ...generado,
+      titulo: `${comprobante.tipo === 'FACTURA' ? 'Factura' : 'Boleta'} ${numero}`
+    });
+  };
+
+  const cerrarPdf = () => {
+    if (pdfActivo) {
+      URL.revokeObjectURL(pdfActivo.url);
+    }
+    setPdfActivo(null);
+  };
 
   const abrirEmitir = () => {
     setEmitirForm({
@@ -63,18 +149,39 @@ export function ComprobantesRecepcion() {
       rucCliente: '',
       razonSocial: ''
     });
+    setBusquedaPago('');
+    setPagoSeleccionado(null);
     setError(null);
     setEmitirAbierta(true);
   };
 
   const cerrarEmitir = () => setEmitirAbierta(false);
 
+  const seleccionarPago = (pago: PagoDetalle) => {
+    setPagoSeleccionado(pago);
+    setEmitirForm((prev) => ({
+      ...prev,
+      pagoId: pago.id,
+      citaId: pago.citaId
+    }));
+  };
+
+  const limpiarPagoSeleccionado = () => {
+    setPagoSeleccionado(null);
+    setEmitirForm((prev) => ({
+      ...prev,
+      pagoId: '',
+      citaId: ''
+    }));
+  };
+
   const manejarEmitir = async (evento: FormEvent) => {
     evento.preventDefault();
     setError(null);
     setEmitirCargando(true);
     try {
-      await emitirComprobante({
+      const pagoAsociado = pagoSeleccionado;
+      const comprobanteEmitido = await emitirComprobante({
         pagoId: emitirForm.pagoId,
         citaId: emitirForm.citaId,
         tipo: emitirForm.tipo,
@@ -84,7 +191,8 @@ export function ComprobantesRecepcion() {
       });
       setMensaje('Comprobante emitido correctamente.');
       cerrarEmitir();
-      await cargar();
+      abrirPdf(comprobanteEmitido, pagoAsociado);
+      recargar();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -93,15 +201,24 @@ export function ComprobantesRecepcion() {
   };
 
   const manejarAnular = async (id: string) => {
-    confirmar({ titulo: 'Anular comprobante', descripcion: '¿Anular el comprobante ' + (comprobantes.find((c) => c.id === id)?.serie ?? '') + '-' + String(comprobantes.find((c) => c.id === id)?.correlativo ?? '').padStart(6, '0') + '?', accion: 'Anular comprobante' }, async () => {
-      try {
-        await anularComprobante(id);
-        setMensaje('Comprobante anulado.');
-        await cargar();
-      } catch (e) {
-        setError((e as Error).message);
+    const encontrado = comprobantes.find((c) => c.id === id);
+    const numero = `${encontrado?.serie ?? ''}-${String(encontrado?.correlativo ?? '').padStart(6, '0')}`;
+    confirmar(
+      {
+        titulo: 'Anular comprobante',
+        descripcion: `¿Anular el comprobante ${numero}?`,
+        accion: 'Anular comprobante'
+      },
+      async () => {
+        try {
+          await anularComprobante(id);
+          setMensaje('Comprobante anulado.');
+          await cargar();
+        } catch (e) {
+          setError((e as Error).message);
+        }
       }
-    });
+    );
   };
 
   return (
@@ -111,7 +228,7 @@ export function ComprobantesRecepcion() {
           <h1>Comprobantes</h1>
           <p className="subtitulo">Boletas y facturas electrónicas emitidas.</p>
         </div>
-        <button type="button" className="boton-secundario" onClick={cargar}>
+        <button type="button" className="boton-secundario" onClick={recargar}>
           Actualizar
         </button>
         <button type="button" className="boton-primario" onClick={abrirEmitir}>
@@ -123,25 +240,16 @@ export function ComprobantesRecepcion() {
       {error && !emitirAbierta && <p className="error">{error}</p>}
 
       <label className="campo-busqueda">
-        Pagos aprobados disponibles:
-        <Selector
-          className="select-pago"
+        Buscar comprobante
+        <input
+          type="search"
+          value={busqueda}
           onChange={(e) => {
-            const pago = pagosDisponibles.find((p) => p.id === e.target.value);
-            setEmitirForm((prev) => ({
-              ...prev,
-              pagoId: pago?.id ?? '',
-              citaId: pago?.citaId ?? ''
-            }));
+            setPagina(1);
+            setBusqueda(e.target.value);
           }}
-        >
-          <option value="">Seleccionar pago</option>
-          {pagosDisponibles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.pacienteNombre} - S/ {p.monto.toFixed(2)} - {p.servicio ?? 'Consulta'}
-            </option>
-          ))}
-        </Selector>
+          placeholder="Serie, correlativo, paciente, DNI o RUC..."
+        />
       </label>
 
       {cargando ? (
@@ -163,35 +271,45 @@ export function ComprobantesRecepcion() {
               </tr>
             </thead>
             <tbody>
-              {comprobantes.map((c) => (
-                <tr key={c.id}>
-                  <td>
-                    <strong>{c.serie}-{String(c.correlativo).padStart(6, '0')}</strong>
-                  </td>
-                  <td>{c.tipo}</td>
-                  <td>{c.pagoId}</td>
-                  <td>{formatearSoles(c.total)}</td>
-                  <td>
-                    <span className={`estado ${c.estado.toLowerCase()}`}>
-                      {c.estado === 'EMITIDO' ? 'Emitido' : 'Anulado'}
-                    </span>
-                  </td>
-                  <td>{new Date(c.emitidoEn).toLocaleString('es-PE')}</td>
-                  <td>
-                    <div className="tabla-acciones">
-                      {c.estado === 'EMITIDO' && (
+              {comprobantes.map((c) => {
+                const pagoAsociado = pagos.find((p) => p.id === c.pagoId) ?? null;
+                return (
+                  <tr key={c.id}>
+                    <td>
+                      <strong>{c.serie}-{String(c.correlativo).padStart(6, '0')}</strong>
+                    </td>
+                    <td>{c.tipo}</td>
+                    <td>{pagoAsociado ? `${pagoAsociado.pacienteNombre}` : c.pagoId}</td>
+                    <td>{formatearSoles(c.total)}</td>
+                    <td>
+                      <span className={`estado ${c.estado.toLowerCase()}`}>
+                        {c.estado === 'EMITIDO' ? 'Emitido' : 'Anulado'}
+                      </span>
+                    </td>
+                    <td>{new Date(c.emitidoEn).toLocaleString('es-PE')}</td>
+                    <td>
+                      <div className="tabla-acciones">
                         <button
                           type="button"
-                          className="boton-peligro"
-                          onClick={() => manejarAnular(c.id)}
+                          className="boton-secundario"
+                          onClick={() => abrirPdf(c, pagoAsociado)}
                         >
-                          Anular
+                          Ver PDF
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        {c.estado === 'EMITIDO' && (
+                          <button
+                            type="button"
+                            className="boton-peligro"
+                            onClick={() => manejarAnular(c.id)}
+                          >
+                            Anular
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -208,33 +326,72 @@ export function ComprobantesRecepcion() {
             <h3>Emitir comprobante</h3>
             {error && <p className="error">{error}</p>}
             <div className="form-grid">
-              <label>
-                Pago
-                <Selector
-                  value={emitirForm.pagoId}
-                  onChange={(e) => {
-                    const pago = pagosDisponibles.find((p) => p.id === e.target.value);
-                    setEmitirForm((prev) => ({
-                      ...prev,
-                      pagoId: pago?.id ?? '',
-                      citaId: pago?.citaId ?? ''
-                    }));
-                  }}
-                  required
-                >
-                  <option value="">Seleccionar pago aprobado</option>
-                  {pagosDisponibles.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.pacienteNombre} - S/ {p.monto.toFixed(2)}
-                    </option>
-                  ))}
-                </Selector>
-              </label>
+              <div className="ancho-completo">
+                <label>
+                  Buscar paciente o pago aprobado
+                  <input
+                    type="search"
+                    value={busquedaPago}
+                    onChange={(e) => setBusquedaPago(e.target.value)}
+                    placeholder="Buscar por nombre, DNI o servicio..."
+                  />
+                </label>
+
+                {pagoSeleccionado ? (
+                  <div className="pago-seleccionado-card">
+                    <div>
+                      <strong>{pagoSeleccionado.pacienteNombre}</strong>
+                      <div className="dato-secundario">
+                        DNI: {pagoSeleccionado.pacienteDni} · {pagoSeleccionado.servicio ?? 'Consulta'} ·{' '}
+                        {formatearSoles(pagoSeleccionado.monto)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      onClick={limpiarPagoSeleccionado}
+                    >
+                      Cambiar
+                    </button>
+                  </div>
+                ) : (
+                  <div className="buscador-pagos-lista" role="listbox" aria-label="Pagos aprobados disponibles">
+                    {buscandoPagos ? (
+                      <p className="dato-secundario px-3 py-2">Buscando pagos...</p>
+                    ) : pagosDisponibles.length === 0 ? (
+                      <p className="dato-secundario px-3 py-2">
+                        No se encontraron pagos aprobados disponibles.
+                      </p>
+                    ) : (
+                      pagosDisponibles.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className="buscador-pagos-item"
+                          onClick={() => seleccionarPago(p)}
+                        >
+                          <strong>{p.pacienteNombre}</strong>
+                          <span className="dato-secundario">
+                            DNI: {p.pacienteDni} · {p.servicio ?? 'Consulta'} · {formatearSoles(p.monto)} ({p.metodo})
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+
               <label>
                 Tipo
                 <Selector
                   value={emitirForm.tipo}
-                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, tipo: e.target.value as 'BOLETA' | 'FACTURA' }))}
+                  onChange={(e) =>
+                    setEmitirForm((prev) => ({
+                      ...prev,
+                      tipo: e.target.value as 'BOLETA' | 'FACTURA',
+                      serie: e.target.value === 'FACTURA' ? 'F001' : 'B001'
+                    }))
+                  }
                 >
                   {TIPOS.map((t) => (
                     <option key={t.valor} value={t.valor}>
@@ -247,14 +404,14 @@ export function ComprobantesRecepcion() {
                 Serie
                 <input
                   value={emitirForm.serie}
-                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, serie: e.target.value}))}
+                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, serie: e.target.value }))}
                 />
               </label>
               <label className="ancho-completo">
                 RUC del cliente
                 <input
                   value={emitirForm.rucCliente}
-                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, rucCliente: e.target.value}))}
+                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, rucCliente: e.target.value }))}
                   placeholder="Opcional"
                 />
               </label>
@@ -262,7 +419,7 @@ export function ComprobantesRecepcion() {
                 Razón social
                 <input
                   value={emitirForm.razonSocial}
-                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, razonSocial: e.target.value}))}
+                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, razonSocial: e.target.value }))}
                   placeholder="Opcional"
                 />
               </label>
@@ -271,14 +428,27 @@ export function ComprobantesRecepcion() {
               <button type="button" className="boton-secundario" onClick={cerrarEmitir}>
                 Cancelar
               </button>
-              <button type="submit" disabled={emitirCargando || !emitirForm.pagoId}>
-                {emitirCargando ? 'Emistiendo...' : 'Emitir'}
+              <button
+                type="submit"
+                className="boton-primario"
+                disabled={emitirCargando || !emitirForm.pagoId}
+              >
+                {emitirCargando ? 'Emitiendo...' : 'Emitir'}
               </button>
             </div>
           </form>
         </div>
       )}
-      <Paginador pagina={pagina} cantidad={comprobantes.length} onCambiar={setPagina}/>
+
+      {/* Modal vista previa PDF */}
+      <ModalPdfComprobante pdf={pdfActivo} onCerrar={cerrarPdf} />
+
+      <VerMas
+        hayMas={hayMas}
+        cargando={cargandoMas}
+        cantidadMostrada={comprobantes.length}
+        onVerMas={() => setPagina((p) => p + 1)}
+      />
     </section>
   );
 }

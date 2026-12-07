@@ -6,6 +6,14 @@ import {
 import { UsuarioRepositorioPuerto } from '../../../dominio/puertos/salida/usuario_repositorio_puerto';
 import { HasheadorPuerto } from '../../../dominio/puertos/salida/hasheador_puerto';
 import { ErrorAplicacion } from '../../../compartido/error_aplicacion';
+import {
+  limpiarTextoOpcional,
+  validarDniCe,
+  validarEmail,
+  validarFechaNacimiento,
+  validarNombrePersona,
+  validarTelefono
+} from '../../../compartido/validaciones_usuario';
 
 export class ActualizarUsuarioCasoUso implements ActualizarUsuarioPuerto {
   constructor(
@@ -19,40 +27,61 @@ export class ActualizarUsuarioCasoUso implements ActualizarUsuarioPuerto {
       throw new ErrorAplicacion('Usuario no encontrado', 'USUARIO_NO_ENCONTRADO');
     }
 
-    if (solicitud.email && solicitud.email.trim().toLowerCase() !== usuario.email) {
-      const email = solicitud.email.trim().toLowerCase();
-      const existente = await this.usuarioRepositorio.buscarPorEmail(email);
-      if (existente && existente.id !== id) {
-        throw new ErrorAplicacion('El email ya está registrado', 'EMAIL_DUPLICADO');
+    if (solicitud.email !== undefined) {
+      const email = validarEmail(solicitud.email);
+      if (email !== usuario.email) {
+        const existente = await this.usuarioRepositorio.buscarPorEmail(email);
+        if (existente && existente.id !== id) {
+          throw new ErrorAplicacion('El email ya está registrado', 'EMAIL_DUPLICADO');
+        }
+        usuario.email = email;
       }
-      usuario.email = email;
     }
 
     if (solicitud.nombres !== undefined) {
-      usuario.nombres = solicitud.nombres.trim();
+      usuario.nombres = validarNombrePersona(solicitud.nombres, 'El nombre');
     }
     if (solicitud.apellidos !== undefined) {
-      usuario.apellidos = solicitud.apellidos.trim();
+      usuario.apellidos = validarNombrePersona(solicitud.apellidos, 'Los apellidos');
     }
     if (solicitud.dniCe !== undefined) {
-      usuario.dniCe = solicitud.dniCe.trim();
+      const limpioDni = typeof solicitud.dniCe === 'string' ? solicitud.dniCe.trim() : '';
+      if (limpioDni !== usuario.dniCe) {
+        usuario.dniCe = validarDniCe(solicitud.dniCe);
+      }
     }
     if (solicitud.fechaNacimiento !== undefined) {
-      usuario.fechaNacimiento = solicitud.fechaNacimiento;
+      usuario.fechaNacimiento = validarFechaNacimiento(solicitud.fechaNacimiento);
     }
     if (solicitud.alergias !== undefined) {
-      usuario.alergias = solicitud.alergias;
+      usuario.alergias = limpiarTextoOpcional(solicitud.alergias, 500, 'Alergias');
     }
     if (solicitud.odontologoAsignadoId !== undefined) {
       usuario.odontologoAsignadoId = solicitud.odontologoAsignadoId;
+    }
+    if (solicitud.telefono !== undefined) {
+      usuario.telefono = validarTelefono(solicitud.telefono);
+    }
+    if (solicitud.domicilio !== undefined) {
+      usuario.domicilio = limpiarTextoOpcional(solicitud.domicilio, 200, 'Domicilio');
+    }
+    if (solicitud.ocupacion !== undefined) {
+      usuario.ocupacion = limpiarTextoOpcional(solicitud.ocupacion, 100, 'Ocupación');
+    }
+    if (solicitud.estadoCivil !== undefined) {
+      usuario.estadoCivil = limpiarTextoOpcional(solicitud.estadoCivil, 30, 'Estado civil');
     }
     if (solicitud.rol !== undefined) {
       usuario.rol = solicitud.rol;
     }
     if (solicitud.password) {
-      if (solicitud.password.length < 6) {
+      if (
+        typeof solicitud.password !== 'string' ||
+        solicitud.password.trim().length < 6 ||
+        solicitud.password.length > 128
+      ) {
         throw new ErrorAplicacion(
-          'La contraseña debe tener al menos 6 caracteres',
+          'La contraseña debe tener entre 6 y 128 caracteres válidos',
           'DATOS_INVALIDOS'
         );
       }

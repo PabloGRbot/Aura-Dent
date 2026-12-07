@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { MessageCircle, Send, X } from 'lucide-react';
 import { preguntarAsistente } from '../api/asistente';
+import { LogoAuraDent } from './LogoAuraDent';
 import { responderPregunta, SUGERENCIAS_FAQ } from '../faq';
 
 interface Mensaje {
@@ -64,9 +65,7 @@ export function ChatIaWidget() {
         <div className="w-[340px] sm:w-[390px] max-h-[520px] bg-canvas rounded-card border border-deep-ink/15 shadow-widget flex flex-col overflow-hidden animate-aparecer-arriba">
           <header className="bg-deep-ink text-white px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-hi-yellow text-deep-ink">
-                <Sparkles size={16} />
-              </span>
+              <LogoAuraDent tamano="sm" />
               <div>
                 <h3 className="font-hedvig text-body font-bold text-white leading-tight">
                   Asistente Aura-Dent

@@ -55,7 +55,7 @@ export class CitaPostgresRepositorio implements CitaRepositorioPuerto {
           JOIN usuarios u ON u.id = c.paciente_id
           WHERE c.estado IN ('CONFIRMADA', 'ATENDIDA')
             AND c.odontologo_id = $1
-            AND (u.nombres||' '||u.apellidos||' '||u.dni_ce) ILIKE $4
+            AND (u.nombres||' '||u.apellidos||' '||u.dni_ce||' '||coalesce(c.servicio,'')) ILIKE $4
           ORDER BY c.fecha ASC,c.id LIMIT $2 OFFSET $3`,
         [odontologoId,...parametrosListado()]
       );
@@ -70,7 +70,7 @@ export class CitaPostgresRepositorio implements CitaRepositorioPuerto {
         FROM citas c
         JOIN usuarios u ON u.id = c.paciente_id
         WHERE c.estado IN ('CONFIRMADA', 'ATENDIDA')
-          AND (u.nombres||' '||u.apellidos||' '||u.dni_ce) ILIKE $3
+          AND (u.nombres||' '||u.apellidos||' '||u.dni_ce||' '||coalesce(c.servicio,'')) ILIKE $3
         ORDER BY c.fecha ASC,c.id LIMIT $1 OFFSET $2`,
       [...parametrosListado()]
     );

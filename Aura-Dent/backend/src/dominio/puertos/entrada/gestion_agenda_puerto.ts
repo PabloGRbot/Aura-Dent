@@ -16,11 +16,11 @@ export interface AgregarNotaPuerto {
 }
 
 export interface ActualizarNotaPuerto {
-  actualizar(notaId: string, contenido: string): Promise<NotaClinica>;
+  actualizar(notaId: string, contenido: string, actorId?: string): Promise<NotaClinica>;
 }
 
 export interface EliminarNotaPuerto {
-  eliminar(notaId: string): Promise<void>;
+  eliminar(notaId: string, actorId?: string): Promise<void>;
 }
 
 export interface ListarNotasCitaPuerto {

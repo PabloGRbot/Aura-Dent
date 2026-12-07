@@ -2,6 +2,8 @@
    Aura-Dent — Design System (Ditto-inspired)
    ============================================================ */
 
+@import './componentes/retoques.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -134,6 +136,27 @@
     @apply bg-soft-meadow rounded-card p-6;
   }
 
+  .tarjetas {
+    @apply grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-4 my-5;
+  }
+
+  .tarjeta-accion {
+    @apply bg-soft-meadow rounded-card p-5 border border-deep-ink/10 font-inter font-medium text-deep-ink
+           flex flex-col justify-between gap-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-deep-ink/25;
+  }
+
+  .tarjeta-dato {
+    @apply bg-white rounded-card p-5 border border-deep-ink/10 shadow-sm;
+  }
+
+  .tarjeta-dato h3 {
+    @apply font-hedvig text-heading font-bold text-deep-ink leading-tight m-0;
+  }
+
+  .tarjeta-dato p {
+    @apply font-inter text-body-sm text-slate-text m-0;
+  }
+
   .card-white {
     @apply bg-white rounded-card p-6 border border-soft-meadow;
   }
@@ -186,6 +209,28 @@
 
   .badge-odontologo {
     @apply badge bg-soft-meadow text-deep-ink border border-deep-ink/15;
+  }
+  .badge-odontologo.sin-asignar {
+    @apply bg-canvas text-slate-text border-deep-ink/10;
+  }
+  .badge-rol {
+    @apply badge bg-deep-ink text-hi-yellow;
+  }
+  .badge-pago {
+    @apply badge bg-white text-deep-ink border border-deep-ink/15 font-semibold;
+  }
+  .badge-pago.aprobado {
+    @apply bg-dental-teal/15 text-dental-teal border-dental-teal/25;
+  }
+  .badge-pago.pendiente {
+    @apply bg-hi-yellow text-deep-ink border-deep-ink/15;
+  }
+  .badge-pago.rechazado,
+  .badge-pago.anulado {
+    @apply bg-red-100 text-red-700 border-red-200;
+  }
+  .capitalizar {
+    @apply capitalize;
   }
 
   .eyebrow {
@@ -244,7 +289,21 @@
     @apply inline-flex items-center justify-center w-7 h-7 rounded-full bg-hi-yellow text-deep-ink font-inter font-bold text-body-sm;
   }
   .form-config {
-    @apply bg-soft-meadow rounded-card p-6 flex flex-col gap-4 max-w-2xl;
+    @apply bg-soft-meadow rounded-card p-6 flex flex-col gap-5 max-w-3xl border border-deep-ink/10;
+  }
+  .form-config fieldset {
+    @apply border border-deep-ink/10 rounded-card-sm bg-canvas/70 p-4 sm:p-5;
+  }
+  .form-config legend {
+    @apply font-hedvig text-subheading font-bold text-deep-ink px-2;
+  }
+  .campo-invalido input,
+  .campo-invalido select,
+  .campo-invalido textarea {
+    @apply border-red-500;
+  }
+  .marca-requerido {
+    @apply text-red-600 font-semibold;
   }
   .form-config label,
   .campo-busqueda,
@@ -261,10 +320,12 @@
   .campo-nota textarea,
   .modal-form input,
   .modal-form select,
-  .modal-form textarea,
-  .aura-select-nativo {
+  .modal-form textarea {
     @apply w-full bg-white border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink
-           focus:outline-none focus:border-deep-ink;
+           transition-all duration-200 focus:outline-none focus:border-deep-ink;
+    &:focus {
+      box-shadow: 0 0 0 3px rgba(255, 226, 40, 0.35);
+    }
   }
   .ancho-completo {
     @apply sm:col-span-2 lg:col-span-3;
@@ -304,10 +365,10 @@
   }
   .cita,
   .nota-item {
-    @apply bg-soft-meadow rounded-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4;
+    @apply bg-soft-meadow rounded-card p-5 border border-deep-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4;
   }
   .cita-datos {
-    @apply flex flex-col gap-1;
+    @apply flex flex-col gap-1.5 min-w-0;
   }
   .cita-servicio {
     @apply font-hedvig text-heading-sm font-bold text-deep-ink;
@@ -316,7 +377,35 @@
     @apply font-inter text-body-sm text-slate-text;
   }
   .cita-estado {
-    @apply badge badge-yellow w-fit mt-1;
+    @apply flex flex-wrap items-center gap-2 sm:justify-end shrink-0;
+  }
+  .estado {
+    @apply badge bg-white text-deep-ink border border-deep-ink/15 font-semibold;
+  }
+  .estado.confirmada,
+  .estado.emitido {
+    @apply bg-dental-teal/15 text-dental-teal border-dental-teal/25;
+  }
+  .estado.pendiente_pago,
+  .estado.temporal {
+    @apply bg-hi-yellow text-deep-ink border-deep-ink/15;
+  }
+  .estado.atendida {
+    @apply bg-moss-green/25 text-deep-ink border-moss-green/40;
+  }
+  .estado.cancelada,
+  .estado.anulado,
+  .estado.no_asistio {
+    @apply bg-red-100 text-red-700 border-red-200;
+  }
+  .estado.vencida {
+    @apply bg-slate-text/15 text-slate-text border-slate-text/20;
+  }
+  .aviso-sin-horarios {
+    @apply bg-amber-50 text-amber-900 border border-amber-200 rounded-card-sm px-3.5 py-2.5 font-inter text-body-sm my-2;
+  }
+  .panel > h1 {
+    @apply font-hedvig text-heading font-bold text-deep-ink mb-1;
   }
   .cita-acciones,
   .nota-acciones {
@@ -327,6 +416,13 @@
   }
   .nota-fecha {
     @apply font-inter text-caption text-slate-text;
+  }
+  .edicion-nota {
+    @apply w-full flex flex-col gap-3 mt-2;
+  }
+  .edicion-nota textarea {
+    @apply w-full bg-white border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink
+           focus:outline-none focus:border-deep-ink;
   }
   .celda-paciente {
     @apply flex items-center gap-3;
@@ -369,8 +465,101 @@
   .modal-exito-icono {
     @apply w-14 h-14 rounded-full bg-moss-green/30 text-deep-ink flex items-center justify-center text-heading;
   }
+  .credencial {
+    @apply w-full bg-soft-meadow rounded-card-sm px-4 py-3 border border-deep-ink/15 flex items-center justify-between gap-3;
+  }
+  .credencial span {
+    @apply font-inter text-body-sm text-slate-text;
+  }
+  .credencial code {
+    @apply font-mono font-bold text-subheading text-deep-ink bg-white px-3 py-1 rounded-pill border border-deep-ink/15;
+  }
+  .aviso {
+    @apply font-inter text-body-sm text-slate-text bg-soft-meadow/70 rounded-card-sm px-4 py-3;
+  }
+  .modal-paciente {
+    @apply max-w-2xl p-0 overflow-hidden flex flex-col;
+  }
+  .modal-paciente-cabecera {
+    @apply bg-soft-meadow px-6 py-5 border-b border-deep-ink/10 flex items-start gap-4 relative;
+  }
+  .modal-paciente-icono {
+    @apply w-10 h-10 rounded-full bg-hi-yellow text-deep-ink font-bold text-subheading flex items-center justify-center shrink-0;
+  }
+  .modal-paciente-eyebrow {
+    @apply block font-inter text-caption font-bold uppercase tracking-wider text-dental-teal mb-0.5;
+  }
+  .modal-paciente-cabecera h2 {
+    @apply font-hedvig text-heading-sm font-bold text-deep-ink m-0;
+  }
+  .modal-paciente-cabecera p {
+    @apply font-inter text-body-sm text-slate-text mt-0.5;
+  }
+  .modal-paciente-cabecera .modal-cerrar {
+    @apply ml-auto shrink-0;
+  }
+  .modal-paciente-cuerpo {
+    @apply p-6 overflow-y-auto flex-1 space-y-5;
+  }
+  .modal-paciente-pie {
+    @apply px-6 py-4 bg-soft-meadow/60 border-t border-deep-ink/10 flex flex-wrap items-center justify-between gap-3;
+  }
+  .modal-paciente-nota {
+    @apply font-inter text-caption text-slate-text;
+  }
+  .modal-paciente-pie .modal-acciones {
+    @apply mt-0;
+  }
+  .modo-paciente {
+    @apply border border-deep-ink/10 rounded-card-sm bg-soft-meadow/60 p-4 mb-5;
+  }
+  .modo-paciente legend {
+    @apply font-inter text-body-sm font-semibold text-deep-ink px-2;
+  }
+  .modo-paciente-opciones {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2;
+  }
+  .opcion-paciente {
+    @apply flex items-start gap-3 bg-white rounded-card-sm p-3.5 border border-deep-ink/15 cursor-pointer transition-all hover:border-deep-ink/40;
+  }
+  .opcion-paciente.activa {
+    @apply bg-hi-yellow/25 border-deep-ink;
+  }
+  .opcion-paciente-texto {
+    @apply flex flex-col gap-0.5 font-inter text-body-sm text-slate-text;
+  }
+  .opcion-paciente-texto strong {
+    @apply text-deep-ink font-semibold;
+  }
+  .modal-pago-cuerpo {
+    @apply flex flex-col gap-3;
+  }
+  .pago-detalle {
+    @apply flex items-center justify-between gap-3 bg-soft-meadow/70 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-slate-text;
+  }
+  .pago-detalle strong {
+    @apply text-deep-ink font-semibold;
+  }
+  .pago-condiciones {
+    @apply bg-soft-meadow/60 rounded-card-sm px-4 py-3 font-inter text-body-sm border border-deep-ink/10;
+  }
+  .pago-condiciones summary {
+    @apply cursor-pointer font-medium text-dental-teal;
+  }
+  .aura-confirmacion {
+    @apply text-center;
+  }
+  .aura-confirmacion-icono {
+    @apply w-12 h-12 rounded-full bg-hi-yellow text-deep-ink font-bold text-heading-sm flex items-center justify-center mx-auto mb-3;
+  }
   .qr-simulado {
-    @apply bg-white rounded-card-sm p-4 border border-deep-ink/15 flex flex-col items-center gap-2 my-3;
+    @apply bg-white rounded-card-sm p-4 border border-deep-ink/15 grid w-48 h-48 mx-auto my-3;
+  }
+  .qr-celda {
+    @apply w-full h-full bg-white;
+  }
+  .qr-celda.on {
+    @apply bg-deep-ink;
   }
 
   /* Reportes y gráficos */
@@ -381,7 +570,16 @@
     @apply flex flex-wrap items-center justify-between gap-4 mb-6;
   }
   .reporte-tabs {
-    @apply flex flex-wrap items-center gap-2;
+    @apply inline-flex flex-wrap items-center gap-1 bg-soft-meadow rounded-pill p-1 border border-deep-ink/10 my-4;
+  }
+  .reporte-tab {
+    @apply font-inter text-body-sm font-medium text-slate-text rounded-pill px-4 py-2 bg-transparent border-0 cursor-pointer transition-all;
+    &:hover {
+      @apply text-deep-ink;
+    }
+  }
+  .reporte-tab.activo {
+    @apply bg-white text-deep-ink shadow-sm font-semibold;
   }
   .grafico {
     @apply flex items-end gap-3 h-48 pt-6 overflow-x-auto;
@@ -449,6 +647,128 @@
   }
   .aura-sr {
     @apply sr-only;
+  }
+  .aura-ver-mas {
+    @apply flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-deep-ink/10;
+  }
+  .buscador-pagos-lista {
+    @apply mt-2 max-h-52 overflow-y-auto rounded-card-sm border border-deep-ink/15 bg-white divide-y divide-deep-ink/10;
+  }
+  .buscador-pagos-item {
+    @apply w-full text-left px-3 py-2.5 flex flex-col gap-0.5 hover:bg-soft-meadow/70 transition-colors cursor-pointer border-0 bg-transparent;
+  }
+  .buscador-pagos-item.activo {
+    @apply bg-hi-yellow/25;
+  }
+  .pago-seleccionado-card {
+    @apply mt-2 p-3 rounded-card-sm border border-deep-ink/20 bg-soft-meadow flex items-center justify-between gap-3;
+  }
+  .modal-pdf {
+    @apply max-w-3xl;
+  }
+  .visor-pdf {
+    @apply w-full h-[65vh] rounded-card-sm border border-deep-ink/15 bg-white;
+  }
+  .reserva-titulo {
+    @apply font-hedvig text-heading-sm font-bold text-deep-ink flex items-center gap-2.5 mb-3;
+  }
+  .agenda-bloque {
+    @apply mt-6 flex flex-col gap-3;
+  }
+  .agenda-vacio {
+    @apply bg-soft-meadow/70 rounded-card-sm border border-deep-ink/10 px-5 py-4 font-inter text-body-sm text-slate-text;
+  }
+
+  /* Ficha Clínica del Odontólogo */
+  .ficha-volver {
+    @apply inline-flex items-center gap-1.5 font-inter text-body-sm text-slate-text hover:text-deep-ink mb-4 transition-colors;
+  }
+  .ficha-cabecera {
+    @apply flex flex-wrap items-start justify-between gap-4 mb-6;
+  }
+  .ficha-chips {
+    @apply flex flex-wrap items-center gap-2 mt-2.5;
+  }
+  .ficha-chip {
+    @apply inline-flex items-center rounded-pill bg-soft-meadow text-deep-ink font-inter text-caption font-medium px-3 py-1 border border-deep-ink/10;
+  }
+  .ficha-chip.alerta {
+    @apply bg-red-100 text-red-800 border-red-200;
+  }
+  .ficha-pestanas {
+    @apply inline-flex flex-wrap items-center gap-1 bg-soft-meadow rounded-card p-1.5 mb-6 border border-deep-ink/10;
+  }
+  .ficha-pestana {
+    @apply inline-flex items-center gap-2 font-inter text-body-sm font-medium text-slate-text rounded-pill px-4 py-2 bg-transparent border-0 cursor-pointer transition-all;
+  }
+  .ficha-pestana.activa {
+    @apply bg-white text-deep-ink shadow-sm font-semibold;
+  }
+  .ficha-contador {
+    @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-deep-ink/10 text-deep-ink text-caption font-semibold;
+  }
+  .ficha-tarjeta {
+    @apply bg-white rounded-card p-6 border border-deep-ink/10 shadow-sm;
+  }
+  .ficha-tarjeta-cabecera {
+    @apply flex flex-wrap items-start justify-between gap-3 mb-5;
+  }
+  .ficha-eyebrow {
+    @apply block font-inter text-caption font-bold tracking-wider uppercase text-dental-teal mb-1;
+  }
+  .ficha-filiacion-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4;
+  }
+  .ficha-campo-etiqueta {
+    @apply block font-inter text-caption text-slate-text mb-0.5;
+  }
+  .ficha-campo-valor {
+    @apply font-inter text-body-sm font-medium text-deep-ink;
+  }
+  .antecedentes-acordeon {
+    @apply rounded-card-sm border border-deep-ink/15 bg-canvas/60;
+  }
+  .antecedentes-acordeon summary {
+    @apply px-4 py-3 cursor-pointer font-inter text-body-sm text-deep-ink list-none flex items-center flex-wrap gap-1;
+  }
+  .odontograma-tabs {
+    @apply inline-flex items-center bg-soft-meadow rounded-pill p-1 border border-deep-ink/10;
+  }
+  .odontograma-tab {
+    @apply font-inter text-body-sm font-medium text-slate-text rounded-pill px-4 py-1.5 bg-transparent border-0 cursor-pointer transition-all;
+  }
+  .odontograma-tab.activo {
+    @apply bg-white text-deep-ink shadow-sm font-semibold;
+  }
+  .odontograma-grilla {
+    @apply flex flex-col gap-4 py-3 overflow-x-auto;
+  }
+  .odontograma-fila {
+    @apply grid grid-flow-col auto-cols-fr gap-2 min-w-[540px];
+  }
+  .odontograma-pieza {
+    @apply flex flex-col items-center gap-1 p-1.5 rounded-card-sm bg-transparent border border-transparent hover:bg-soft-meadow/70 cursor-pointer transition-all;
+  }
+  .odontograma-pieza.seleccionada {
+    @apply bg-hi-yellow/35 border-deep-ink;
+  }
+  .odontograma-pieza.con-hallazgo .odontograma-diente {
+    @apply border-dental-teal bg-dental-teal/15;
+  }
+  .odontograma-diente {
+    @apply w-7 h-8 rounded-lg border-2 border-deep-ink/25 bg-white flex items-center justify-center;
+  }
+  .odontograma-diente-centro {
+    @apply w-3 h-3 rounded-full border border-deep-ink/20;
+  }
+  .odontograma-codigo {
+    @apply font-inter text-caption font-medium text-deep-ink;
+  }
+  .odontograma-form {
+    @apply mt-4 pt-4 border-t border-deep-ink/10;
+  }
+  .ficha-aviso-vacio {
+    @apply rounded-card-sm border border-dashed border-deep-ink/20 bg-canvas/60 p-6 text-center font-inter text-body-sm text-slate-text;
   }
 }
 

@@ -48,7 +48,21 @@ npm run dev
 
 `npm run dev` levanta a la vez el backend (puerto 3000) y el frontend (puerto 5173). El servidor de Vite redirige `/api` al backend, por lo que no necesitas configurar CORS.
 
-Usuarios demo (contraseña `demo1234`): `admin@auradent.com`, `odontologo@auradent.com`, `recepcion@auradent.com` y `paciente@auradent.com`.
+## Usuarios demo
+
+Todos los usuarios precargados por `npm run db:setup --workspace backend` comparten la contraseña **`demo1234`**:
+
+| Nombre completo | Rol | Correo | Contraseña |
+| --- | --- | --- | --- |
+| Ana Administradora | Administrador | `admin@auradent.com` | `demo1234` |
+| Oscar Odontólogo | Odontólogo | `odontologo@auradent.com` | `demo1234` |
+| Lucía Odontóloga Dos | Odontólogo | `odontologo2@auradent.com` | `demo1234` |
+| Rosa Recepción | Recepción | `recepcion@auradent.com` | `demo1234` |
+| Pablo Paciente | Paciente | `paciente@auradent.com` | `demo1234` |
+| Carla Ríos | Paciente | `carla.rios@auradent.com` | `demo1234` |
+| Diego Torres | Paciente | `diego.torres@auradent.com` | `demo1234` |
+| María Flores | Paciente | `maria.flores@auradent.com` | `demo1234` |
+| José Ramírez | Paciente | `jose.ramirez@auradent.com` | `demo1234` |
 
 ## Scripts raíz
 

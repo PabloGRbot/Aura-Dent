@@ -10,6 +10,10 @@ export interface SolicitudCrearUsuario {
   alergias: string | null;
   rol: Rol;
   odontologoAsignadoId?: string | null;
+  telefono?: string | null;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
 }
 
 export interface SolicitudActualizarUsuario {
@@ -22,6 +26,10 @@ export interface SolicitudActualizarUsuario {
   alergias?: string | null;
   rol?: Rol;
   odontologoAsignadoId?: string | null;
+  telefono?: string | null;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
 }
 
 export interface ListarUsuariosPuerto {

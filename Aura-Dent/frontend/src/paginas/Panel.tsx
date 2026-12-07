@@ -11,8 +11,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { peticion } from '../api/cliente';
-import { obtenerConfiguracion } from '../api/configuracion';
-import { ChatIaWidget } from '../componentes/ChatIaWidget';
+import { obtenerResumenOdontologo, ResumenOdontologo as DatosResumenOdontologo } from '../api/ficha_odontologo';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
 import { Rol } from '../tipos';
 
@@ -76,9 +75,14 @@ const CONTENIDO: Record<Rol, ContenidoPanel> = {
         ruta: '/odontologo/notas'
       },
       {
-        titulo: 'Pacientes',
-        detalle: 'Revisa los pacientes con citas en la clínica.',
+        titulo: 'Pacientes y fichas clínicas',
+        detalle: 'Abre la ficha clínica, odontograma FDI, tratamientos y estudios de tus pacientes.',
         ruta: '/odontologo/pacientes'
+      },
+      {
+        titulo: 'Mi cuenta',
+        detalle: 'Actualiza tus datos personales y de contacto.',
+        ruta: '/odontologo/mi-cuenta'
       }
     ]
   },
@@ -183,12 +187,12 @@ function ResumenAdmin() {
 }
 
 function ResumenOdontologo({ usuarioId: _usuarioId }: { usuarioId: string }) {
-  const [conteo, setConteo] = useState<Record<string, number>>({});
+  const [resumen, setResumen] = useState<DatosResumenOdontologo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    peticion<ResumenPanel>('/api/panel/resumen')
-      .then((r) => setConteo(Object.fromEntries(r.citas.map((c) => [c.estado, c.cantidad]))))
+    obtenerResumenOdontologo()
+      .then(setResumen)
       .catch((e) => setError((e as Error).message));
   }, []);
 
@@ -197,13 +201,51 @@ function ResumenOdontologo({ usuarioId: _usuarioId }: { usuarioId: string }) {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-      <TarjetaDato
-        valor={Object.values(conteo).reduce((s, n) => s + n, 0)}
-        etiqueta="Citas asignadas"
-      />
-      <TarjetaDato valor={conteo.CONFIRMADA ?? 0} etiqueta="Citas confirmadas" />
-      <TarjetaDato valor={conteo.ATENDIDA ?? 0} etiqueta="Atenciones finalizadas" />
+    <div className="mb-8 flex flex-col gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <TarjetaDato valor={resumen?.citasHoy ?? 0} etiqueta="Citas para hoy" />
+        <TarjetaDato valor={resumen?.pacientesAsignados ?? 0} etiqueta="Pacientes asignados" />
+        <TarjetaDato valor={resumen?.atencionesRegistradas ?? 0} etiqueta="Atenciones clínicas" />
+        <TarjetaDato valor={resumen?.tratamientosActivos ?? 0} etiqueta="Tratamientos activos" />
+      </div>
+
+      {resumen && resumen.proximasCitas.length > 0 && (
+        <div className="bg-soft-meadow rounded-card p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="font-hedvig text-heading-sm font-bold text-deep-ink">
+              Próximas citas confirmadas
+            </h2>
+            <Link to="/odontologo/mi-agenda" className="boton-enlace">
+              Ver agenda completa →
+            </Link>
+          </div>
+          <ul className="flex flex-col gap-2.5">
+            {resumen.proximasCitas.map((c) => (
+              <li
+                key={c.id}
+                className="bg-canvas rounded-card-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div>
+                  <strong className="text-deep-ink">{c.pacienteNombre}</strong>
+                  <div className="dato-secundario">
+                    {new Date(c.fecha).toLocaleString('es-PE', {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}{' '}
+                    · {c.servicio ?? 'Consulta general'} · DNI {c.pacienteDni}
+                  </div>
+                </div>
+                <Link to={`/odontologo/pacientes/${c.pacienteId}`} className="boton-secundario">
+                  Abrir ficha →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -241,13 +283,6 @@ function ResumenRecepcion() {
 
 export function Panel() {
   const { usuario } = useAutenticacion();
-  const [, setConfig] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    obtenerConfiguracion()
-      .then(setConfig)
-      .catch(() => undefined);
-  }, []);
 
   if (!usuario) {
     return null;
@@ -317,8 +352,6 @@ export function Panel() {
           )
         )}
       </div>
-
-      {usuario.rol === 'Paciente' && <ChatIaWidget />}
     </section>
   );
 }

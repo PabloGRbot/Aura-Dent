@@ -1,8 +1,9 @@
 import { ReactNode, useState } from 'react';
-import { Globe, LogOut, Menu, Sparkles, X } from 'lucide-react';
+import { Globe, LogOut, Menu, X } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
 import { MENU_POR_ROL, NOMBRE_ROL, RUTA_INICIO_POR_ROL } from '../navegacion';
+import { LogoAuraDent } from './LogoAuraDent';
 import { MenuDesplegable } from './MenuDesplegable';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -43,9 +44,7 @@ export function Layout({ children }: { children: ReactNode }) {
               className="flex items-center gap-2.5 font-hedvig text-heading-sm font-bold text-white"
               onClick={() => setMenuMovilAbierto(false)}
             >
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-hi-yellow text-deep-ink">
-                <Sparkles size={18} />
-              </span>
+              <LogoAuraDent />
               <span>Aura-Dent</span>
             </Link>
             <button

@@ -48,12 +48,24 @@ export const MENU_POR_ROL: Record<Rol, OpcionMenu[]> = {
     { etiqueta: 'Agenda', ruta: '/recepcion/agenda' },
     { etiqueta: 'Pacientes', ruta: '/recepcion/pacientes' },
     { etiqueta: 'Comprobantes', ruta: '/recepcion/comprobantes' },
-    { etiqueta: 'Pagos', ruta: '/recepcion/pagos' },
+    {
+      etiqueta: 'Pagos',
+      hijos: [
+        { etiqueta: 'Gestionar pagos', ruta: '/recepcion/pagos' },
+        { etiqueta: 'Devoluciones', ruta: '/recepcion/devoluciones' }
+      ]
+    },
     { etiqueta: 'Mi cuenta', ruta: '/recepcion/mi-cuenta' }
   ],
   Administrador: [
     { etiqueta: 'Inicio', ruta: '/administrador' },
-    { etiqueta: 'Pagos y reportes', ruta: '/administrador/pagos' },
+    {
+      etiqueta: 'Pagos y reportes',
+      hijos: [
+        { etiqueta: 'Ingresos y reportes', ruta: '/administrador/pagos' },
+        { etiqueta: 'Devoluciones', ruta: '/administrador/devoluciones' }
+      ]
+    },
     { etiqueta: 'Comprobantes', ruta: '/administrador/comprobantes' },
     { etiqueta: 'Usuarios', ruta: '/administrador/usuarios' },
     { etiqueta: 'Configuración', ruta: '/administrador/configuracion' }

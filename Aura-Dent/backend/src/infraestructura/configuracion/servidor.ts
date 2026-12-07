@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import { contextoOperacion } from '../adaptadores/salida/base_datos_postgres/contexto_operacion';
 import { GestionCitasPostgres } from '../adaptadores/salida/base_datos_postgres/gestion_citas_postgres';
 import { crearGestionCitasControlador } from '../adaptadores/entrada/controladores_web/gestion_citas_controlador';
-import express, { Express } from 'express';
+import express, { Express, NextFunction, Request, Response } from 'express';
 import { ConsultarDisponibilidadCasoUso } from '../../aplicacion/casos_uso/asistente_ia/consultar_disponibilidad_caso_uso';
 import { ResponderConsultaCasoUso } from '../../aplicacion/casos_uso/asistente_ia/responder_consulta_caso_uso';
 import { LoginCasoUso } from '../../aplicacion/casos_uso/autenticacion/login_caso_uso';
@@ -62,6 +62,7 @@ import { TokenJwt } from '../adaptadores/salida/seguridad/token_jwt';
 import { CorreoAdaptador } from '../adaptadores/salida/servicio_notificaciones/correo_adaptador';
 import { variablesEntorno } from './variables_entorno';
 import { OperacionesReservaPostgres } from '../adaptadores/salida/base_datos_postgres/operaciones_reserva_postgres';
+import { FichaClinicaPostgres } from '../adaptadores/salida/base_datos_postgres/ficha_clinica_postgres';
 
 export function crearServidor(): Express {
   const pool = crearConexionPostgres();
@@ -78,6 +79,7 @@ export function crearServidor(): Express {
   const pasarelaPago = new PasarelaQrSimuladaAdaptador();
   const operacionesReserva = new OperacionesReservaPostgres(pool, pasarelaPago, generadorId);
   const gestionCitas = new GestionCitasPostgres(pool,pasarelaPago);
+  const fichaClinica = new FichaClinicaPostgres(pool);
   const notificacion = new CorreoAdaptador();
   const comprobanteRepositorio = new ComprobantePostgresRepositorio(pool);
   const emitirComprobante = new EmitirComprobanteCasoUso(comprobanteRepositorio, pagoRepositorio);
@@ -134,13 +136,21 @@ export function crearServidor(): Express {
   const autenticar = crearAutenticador(token, pool);
 
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   app.use(
     cors({
       origin: variablesEntorno.corsOrigenes,
       credentials: false
     })
   );
-  app.use(express.json());
+  app.use(express.json({ limit: '10mb' }));
   app.use((req,res,next)=>{
     const pagina=Number(req.query.pagina ?? 1),limite=Number(req.query.limite ?? 50);
     if(!Number.isInteger(pagina)||pagina<1||!Number.isInteger(limite)||limite<1||limite>100){res.status(400).json({mensaje:'Paginación inválida (máximo 100).'});return;}
@@ -231,8 +241,21 @@ export function crearServidor(): Express {
     autenticar
   ));
   app.use('/api', crearPagosControlador(validarPagoQr,autenticar));
-  app.use('/api', crearOdontologoControlador(listarPacientesPorOdontologo, autenticar));
+  app.use('/api', crearOdontologoControlador(listarPacientesPorOdontologo, autenticar, fichaClinica));
   app.use('/api', crearChatControlador(gestionCitas, responderConsulta));
+
+  app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (error instanceof SyntaxError && 'body' in error) {
+      res.status(400).json({ mensaje: 'El cuerpo de la solicitud JSON no es válido.' });
+      return;
+    }
+    if (error) {
+      console.error('[servidor] Error inesperado:', error);
+      res.status(500).json({ mensaje: 'Error interno del servidor.' });
+      return;
+    }
+    next();
+  });
 
   return app;
 }

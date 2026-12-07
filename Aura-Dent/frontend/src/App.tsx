@@ -5,6 +5,7 @@ import { RutaProtegida } from './componentes/RutaProtegida';
 import { ConfiguracionAdmin } from './paginas/admin/Configuracion';
 import { ComprobantesAdmin } from './paginas/admin/Comprobantes';
 import { PagosAdmin } from './paginas/admin/Pagos';
+import { DevolucionesAdmin } from './paginas/admin/Devoluciones';
 import { UsuariosAdmin } from './paginas/admin/Usuarios';
 import { HistorialPaciente } from './paginas/HistorialPaciente';
 import { ComprobantesPaciente } from './paginas/paciente/Comprobantes';
@@ -15,12 +16,14 @@ import { MiCuenta } from './paginas/MiCuenta';
 import { MiAgenda } from './paginas/odontologo/MiAgenda';
 import { NotasClinicas } from './paginas/odontologo/NotasClinicas';
 import { PacientesOdontologo } from './paginas/odontologo/Pacientes';
+import { FichaPacienteOdontologo } from './paginas/odontologo/FichaPaciente';
 import { MisCitas } from './paginas/MisCitas';
 import { PaginaPlaceholder } from './paginas/PaginaPlaceholder';
 import { Panel } from './paginas/Panel';
 import { Registro } from './paginas/Registro';
 import { AgendaRecepcion } from './paginas/recepcion/Agenda';
 import { PagosRecepcion } from './paginas/recepcion/Pagos';
+import { DevolucionesRecepcion } from './paginas/recepcion/Devoluciones';
 import { PacientesRecepcion } from './paginas/recepcion/Pacientes';
 import { ComprobantesRecepcion } from './paginas/recepcion/Comprobantes';
 import { Rol } from './tipos';
@@ -70,6 +73,10 @@ export function App() {
         path="/odontologo/pacientes"
         element={areaPrivada('Odontologo', <PacientesOdontologo />)}
       />
+      <Route
+        path="/odontologo/pacientes/:id"
+        element={areaPrivada('Odontologo', <FichaPacienteOdontologo />)}
+      />
       <Route path="/odontologo/mi-cuenta" element={areaPrivada('Odontologo', <MiCuenta />)} />
       <Route
         path="/odontologo/:seccion"
@@ -82,6 +89,10 @@ export function App() {
         element={areaPrivada('Recepcion', <AgendaRecepcion />)}
       />
       <Route path="/recepcion/pagos" element={areaPrivada('Recepcion', <PagosRecepcion />)} />
+      <Route
+        path="/recepcion/devoluciones"
+        element={areaPrivada('Recepcion', <DevolucionesRecepcion />)}
+      />
       <Route
         path="/recepcion/pacientes"
         element={areaPrivada('Recepcion', <PacientesRecepcion />)}
@@ -101,6 +112,10 @@ export function App() {
       <Route
         path="/administrador/pagos"
         element={areaPrivada('Administrador', <PagosAdmin />)}
+      />
+      <Route
+        path="/administrador/devoluciones"
+        element={areaPrivada('Administrador', <DevolucionesAdmin />)}
       />
       <Route
         path="/administrador/comprobantes"

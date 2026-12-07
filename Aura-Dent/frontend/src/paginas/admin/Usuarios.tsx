@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Selector } from '../../componentes/Selector';
-import { Paginador } from '../../componentes/Paginador';
+import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
 import { FechaFormulario } from '../../componentes/FechaFormulario';
 import { useConfirmacion } from '../../componentes/Confirmacion';
 import {
@@ -11,7 +11,18 @@ import {
   listarUsuarios
 } from '../../api/usuarios';
 import { NOMBRE_ROL } from '../../navegacion';
-import { Rol, Usuario } from '../../tipos';
+import { ESTADOS_CIVILES, Rol, Usuario } from '../../tipos';
+import {
+  limpiarOpcional,
+  limpiarTexto,
+  soloDigitos,
+  soloLetrasNombre,
+  validarDniCeSoloNumeros,
+  validarEmailCampo,
+  validarFechaNacimientoCampo,
+  validarNombreCampo,
+  validarTelefonoSoloNumeros
+} from '../../utilidades/validaciones';
 
 const ROLES: Rol[] = ['Paciente', 'Odontologo', 'Recepcion', 'Administrador'];
 
@@ -21,13 +32,20 @@ const FORM_VACIO: DatosUsuario = {
   email: '',
   password: '',
   dniCe: '',
+  telefono: '',
+  domicilio: null,
+  ocupacion: null,
+  estadoCivil: null,
   fechaNacimiento: null,
   alergias: null,
   rol: 'Paciente'
 };
 
 export function UsuariosAdmin() {
-  const [pagina,setPagina]=useState(1);
+  const [pagina, setPagina] = useState(1);
+  const [busqueda, setBusqueda] = useState('');
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
   const confirmar = useConfirmacion();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -35,17 +53,27 @@ export function UsuariosAdmin() {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [form, setForm] = useState<DatosUsuario | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [dniOriginal, setDniOriginal] = useState<string | undefined>(undefined);
   const [guardando, setGuardando] = useState(false);
 
   const cargar = useCallback(async () => {
+    if (pagina > 1) setCargandoMas(true);
     try {
-      setUsuarios(await listarUsuarios(pagina));
+      const resultado = await listarUsuarios(pagina, busqueda, LIMITE_LISTADO);
+      setUsuarios((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
+      setHayMas(resultado.length === LIMITE_LISTADO);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setCargando(false);
+      setCargandoMas(false);
     }
-  }, [pagina]);
+  }, [pagina, busqueda]);
+
+  const recargar = () => {
+    if (pagina !== 1) setPagina(1);
+    else void cargar();
+  };
 
   useEffect(() => {
     cargar();
@@ -53,18 +81,24 @@ export function UsuariosAdmin() {
 
   function abrirNuevo() {
     setEditandoId(null);
+    setDniOriginal(undefined);
     setForm({ ...FORM_VACIO });
     setError(null);
   }
 
   function abrirEditar(usuario: Usuario) {
     setEditandoId(usuario.id);
+    setDniOriginal(usuario.dniCe ?? undefined);
     setForm({
       nombres: usuario.nombres,
       apellidos: usuario.apellidos,
       email: usuario.email,
       password: '',
       dniCe: usuario.dniCe ?? '',
+      telefono: usuario.telefono ?? '',
+      domicilio: usuario.domicilio ?? null,
+      ocupacion: usuario.ocupacion ?? null,
+      estadoCivil: usuario.estadoCivil ?? null,
       fechaNacimiento: usuario.fechaNacimiento ? usuario.fechaNacimiento.slice(0, 10) : null,
       alergias: usuario.alergias ?? null,
       rol: usuario.rol
@@ -73,12 +107,52 @@ export function UsuariosAdmin() {
   }
 
   function actualizarCampo(campo: keyof DatosUsuario, valor: string) {
-    setForm((previo) => (previo ? { ...previo, [campo]: valor } : previo));
+    let limpio = valor;
+    if (campo === 'dniCe' || campo === 'telefono') {
+      limpio = soloDigitos(valor);
+    } else if (campo === 'nombres' || campo === 'apellidos') {
+      limpio = soloLetrasNombre(valor);
+    }
+    setForm((previo) => (previo ? { ...previo, [campo]: limpio } : previo));
   }
 
   async function manejarEnvio(evento: FormEvent) {
     evento.preventDefault();
     if (!form) {
+      return;
+    }
+    const errorNombres = validarNombreCampo(form.nombres, 'El nombre');
+    if (errorNombres) {
+      setError(errorNombres);
+      return;
+    }
+    const errorApellidos = validarNombreCampo(form.apellidos, 'Los apellidos');
+    if (errorApellidos) {
+      setError(errorApellidos);
+      return;
+    }
+    const errorEmail = validarEmailCampo(form.email);
+    if (errorEmail) {
+      setError(errorEmail);
+      return;
+    }
+    const errorDni = validarDniCeSoloNumeros(form.dniCe, editandoId ? dniOriginal : undefined);
+    if (errorDni) {
+      setError(errorDni);
+      return;
+    }
+    const errorTel = validarTelefonoSoloNumeros(form.telefono);
+    if (errorTel) {
+      setError(errorTel);
+      return;
+    }
+    const errorFecha = validarFechaNacimientoCampo(form.fechaNacimiento);
+    if (errorFecha) {
+      setError(errorFecha);
+      return;
+    }
+    if ((!editandoId || form.password) && ((form.password?.trim().length ?? 0) < 6 || (form.password?.length ?? 0) > 128)) {
+      setError('La contraseña debe tener entre 6 y 128 caracteres válidos.');
       return;
     }
     setGuardando(true);
@@ -87,9 +161,17 @@ export function UsuariosAdmin() {
     try {
       const datos: DatosUsuario = {
         ...form,
+        nombres: limpiarTexto(form.nombres),
+        apellidos: limpiarTexto(form.apellidos),
+        email: form.email.trim().toLowerCase(),
+        dniCe: form.dniCe.trim(),
+        telefono: form.telefono.trim(),
+        domicilio: limpiarOpcional(form.domicilio),
+        ocupacion: limpiarOpcional(form.ocupacion),
+        estadoCivil: limpiarOpcional(form.estadoCivil),
         password: form.password ? form.password : undefined,
         fechaNacimiento: form.fechaNacimiento || null,
-        alergias: form.alergias || null
+        alergias: limpiarOpcional(form.alergias)
       };
       if (editandoId) {
         await actualizarUsuario(editandoId, datos);
@@ -100,7 +182,7 @@ export function UsuariosAdmin() {
       }
       setForm(null);
       setEditandoId(null);
-      await cargar();
+      recargar();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -115,7 +197,7 @@ export function UsuariosAdmin() {
       try {
         await eliminarUsuario(usuario.id);
         setMensaje('Usuario desactivado. Su historial se conserva.');
-        await cargar();
+        recargar();
       } catch (e) {
         setError((e as Error).message);
       }
@@ -129,7 +211,7 @@ export function UsuariosAdmin() {
           <h1>Usuarios</h1>
           <p className="subtitulo">Crea, edita y desactiva las cuentas del personal y pacientes.</p>
         </div>
-        <button type="button" onClick={abrirNuevo}>
+        <button type="button" className="boton-primario" onClick={abrirNuevo}>
           Nuevo usuario
         </button>
       </div>
@@ -137,8 +219,27 @@ export function UsuariosAdmin() {
       {mensaje && <p className="exito">{mensaje}</p>}
       {error && !form && <p className="error">{error}</p>}
 
+      <label className="campo-busqueda mb-4">
+        Buscar usuario
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => {
+            setPagina(1);
+            setBusqueda(e.target.value);
+          }}
+          placeholder="Nombre, email, DNI/CE o teléfono..."
+        />
+      </label>
+
       {cargando ? (
         <p className="subtitulo">Cargando usuarios...</p>
+      ) : usuarios.length === 0 ? (
+        <p className="subtitulo">
+          {busqueda.trim()
+            ? 'No hay usuarios que coincidan con la búsqueda.'
+            : 'No hay usuarios registrados.'}
+        </p>
       ) : (
         <div className="tabla-contenedor">
           <table className="tabla">
@@ -147,6 +248,8 @@ export function UsuariosAdmin() {
                 <th>Nombre</th>
                 <th>Email</th>
                 <th>DNI/CE</th>
+                <th>Teléfono</th>
+                <th>Domicilio</th>
                 <th>Rol</th>
                 <th>Acciones</th>
               </tr>
@@ -159,6 +262,8 @@ export function UsuariosAdmin() {
                   </td>
                   <td>{usuario.email}</td>
                   <td>{usuario.dniCe ?? '—'}</td>
+                  <td>{usuario.telefono ?? 'Sin registrar'}</td>
+                  <td>{usuario.domicilio ?? '—'}</td>
                   <td>
                     <span className="badge-rol">{NOMBRE_ROL[usuario.rol]}</span>
                   </td>
@@ -217,10 +322,30 @@ export function UsuariosAdmin() {
                 />
               </label>
               <label>
-                DNI/CE
+                DNI/CE *
                 <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  minLength={8}
+                  maxLength={12}
                   value={form.dniCe}
                   onChange={(e) => actualizarCampo('dniCe', e.target.value)}
+                  placeholder="Ej. 45891234"
+                  required
+                />
+              </label>
+              <label>
+                Teléfono *
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  minLength={9}
+                  maxLength={9}
+                  value={form.telefono}
+                  onChange={(e) => actualizarCampo('telefono', e.target.value)}
+                  placeholder="Ej. 999888777"
                   required
                 />
               </label>
@@ -240,6 +365,36 @@ export function UsuariosAdmin() {
                   value={form.fechaNacimiento ?? ''}
                   onChange={(e) => actualizarCampo('fechaNacimiento', e.target.value)}
                 />
+              </label>
+              <label>
+                Domicilio
+                <input
+                  value={form.domicilio ?? ''}
+                  onChange={(e) => actualizarCampo('domicilio', e.target.value)}
+                  placeholder="Opcional"
+                />
+              </label>
+              <label>
+                Ocupación
+                <input
+                  value={form.ocupacion ?? ''}
+                  onChange={(e) => actualizarCampo('ocupacion', e.target.value)}
+                  placeholder="Opcional"
+                />
+              </label>
+              <label className="ancho-completo">
+                Estado civil
+                <Selector
+                  value={form.estadoCivil ?? ''}
+                  onChange={(e) => actualizarCampo('estadoCivil', e.target.value)}
+                >
+                  <option value="">Sin especificar</option>
+                  {ESTADOS_CIVILES.map((ec) => (
+                    <option key={ec} value={ec}>
+                      {ec}
+                    </option>
+                  ))}
+                </Selector>
               </label>
               <label className="ancho-completo">
                 Alergias
@@ -265,14 +420,19 @@ export function UsuariosAdmin() {
               <button type="button" className="boton-secundario" onClick={() => setForm(null)}>
                 Cancelar
               </button>
-              <button type="submit" disabled={guardando}>
+              <button type="submit" className="boton-primario" disabled={guardando}>
                 {guardando ? 'Guardando...' : 'Guardar'}
               </button>
             </div>
           </form>
         </div>
       )}
-      <Paginador pagina={pagina} cantidad={usuarios.length} onCambiar={setPagina}/>
+      <VerMas
+        hayMas={hayMas}
+        cargando={cargandoMas}
+        cantidadMostrada={usuarios.length}
+        onVerMas={() => setPagina((p) => p + 1)}
+      />
     </section>
   );
 }

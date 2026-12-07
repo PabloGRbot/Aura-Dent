@@ -1,8 +1,10 @@
 import { CitaAgenda, NotaClinica, NotaClinicaDetalle } from '../tipos';
 import { peticion } from './cliente';
 
-export function obtenerAgenda(pagina=1): Promise<CitaAgenda[]> {
-  return peticion<CitaAgenda[]>(`/api/citas/agenda?pagina=${pagina}`);
+export function obtenerAgenda(pagina = 1, q = '', limite = 10): Promise<CitaAgenda[]> {
+  return peticion<CitaAgenda[]>(
+    `/api/citas/agenda?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
 export function asignarCita(citaId: string): Promise<void> {
@@ -20,8 +22,14 @@ export function crearNota(citaId: string, contenido: string): Promise<NotaClinic
   });
 }
 
-export function obtenerMisNotas(pagina=1): Promise<NotaClinicaDetalle[]> {
-  return peticion<NotaClinicaDetalle[]>(`/api/citas/notas?pagina=${pagina}`);
+export function obtenerMisNotas(
+  pagina = 1,
+  q = '',
+  limite = 10
+): Promise<NotaClinicaDetalle[]> {
+  return peticion<NotaClinicaDetalle[]>(
+    `/api/citas/notas?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
 export function eliminarNota(notaId: string): Promise<void> {

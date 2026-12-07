@@ -66,7 +66,7 @@ export class NotaPostgresRepositorio implements NotaRepositorioPuerto {
         JOIN citas c ON c.id = n.cita_id
         JOIN usuarios u ON u.id = c.paciente_id
         WHERE n.odontologo_id = $1 AND n.eliminado_en IS NULL
-        AND (u.nombres||' '||u.apellidos) ILIKE $4
+        AND (u.nombres||' '||u.apellidos||' '||u.dni_ce||' '||coalesce(c.servicio,'')||' '||n.contenido) ILIKE $4
         ORDER BY n.creado_en DESC,n.id DESC LIMIT $2 OFFSET $3`,
       [odontologoId,...parametrosListado()]
     );

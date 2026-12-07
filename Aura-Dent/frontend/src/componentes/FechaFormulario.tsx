@@ -12,7 +12,10 @@ export function FechaFormulario({ onChange, onInvalid, id, ...props }: InputHTML
       onChange={(fecha) => {
         const elemento = input.current;
         if (!elemento) return;
+        const previo = elemento.value;
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(elemento, fecha);
+        const tracker = (elemento as HTMLInputElement & { _valueTracker?: { setValue: (v: string) => void } })._valueTracker;
+        tracker?.setValue(previo);
         elemento.dispatchEvent(new Event('input', { bubbles: true }));
         elemento.dispatchEvent(new Event('change', { bubbles: true }));
         setInvalido(false);

@@ -9,6 +9,10 @@ export interface DatosRegistro {
   dniCe: string;
   fechaNacimiento?: string | null;
   alergias?: string | null;
+  telefono: string;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
   aceptaTerminos: boolean;
   versionPolitica:string;
 }
@@ -34,6 +38,10 @@ export interface DatosPerfil {
   dniCe: string;
   fechaNacimiento: string | null;
   alergias: string | null;
+  telefono: string;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
   password?: string;
 }
 

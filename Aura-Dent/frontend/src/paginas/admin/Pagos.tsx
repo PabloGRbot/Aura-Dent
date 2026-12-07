@@ -6,7 +6,6 @@ import {
 } from '../../api/recepcion';
 import { formatearSoles } from '../../catalogo_servicios';
 import { obtenerResumen, Resumen } from '../../api/gestion_citas';
-import { Devoluciones } from '../../componentes/Devoluciones';
 import { MovimientosCita } from '../../componentes/MovimientosCita';
 import { Paginador } from '../../componentes/Paginador';
 import { ETIQUETA_PAGO, formatearFechaCorta } from '../../formato';
@@ -279,6 +278,7 @@ export function PagosAdmin() {
                       <div className="tabla-acciones">
                         <button
                           type="button"
+                          className="boton-primario"
                           onClick={() => accion(pago, true)}
                           disabled={procesandoId === pago.id}
                         >
@@ -305,7 +305,6 @@ export function PagosAdmin() {
       )}
       <Paginador pagina={pagina} cantidad={pagos.length} onCambiar={setPagina}/>
       {resumen&&<p className="dato-secundario">Reservas por estado (total): {resumen.reservas.map(r=>`${r.estado}: ${r.cantidad}`).join(' · ')}</p>}
-      <Devoluciones personal alCambiar={()=>void cargar()}/>
     </section>
   );
 }

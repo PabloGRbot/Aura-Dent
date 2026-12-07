@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Selector } from '../../componentes/Selector';
-import { Devoluciones } from '../../componentes/Devoluciones';
-import { Paginador } from '../../componentes/Paginador';
+import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
 import {
   confirmarPagoRecepcion,
   listarPagosRecepcion,
@@ -23,7 +22,9 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
 ];
 
 export function PagosRecepcion() {
-  const [pagina,setPagina]=useState(1);
+  const [pagina, setPagina] = useState(1);
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
   const [pagos, setPagos] = useState<PagoDetalle[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,18 +43,33 @@ export function PagosRecepcion() {
   const [cobroError, setCobroError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
+    if (pagina > 1) setCargandoMas(true);
     try {
-      setPagos(await listarPagosRecepcion(pagina));
+      const resultado = await listarPagosRecepcion(pagina, '', LIMITE_LISTADO);
+      setPagos((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
+      setHayMas(resultado.length === LIMITE_LISTADO);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setCargando(false);
+      setCargandoMas(false);
     }
   }, [pagina]);
 
+  const recargar = useCallback(() => {
+    if (pagina !== 1) {
+      setPagina(1);
+    } else {
+      void cargar();
+    }
+  }, [cargar, pagina]);
+
   const cargarCitas = useCallback(async () => {
     try {
-      setCitas(await listarCitasRecepcion());
+      const todas = await listarCitasRecepcion(1, '', 100);
+      setCitas(
+        todas.filter((c) => ['PENDIENTE_PAGO', 'TEMPORAL', 'CONFIRMADA', 'ATENDIDA'].includes(c.estado))
+      );
     } catch (e) {
       setCobroError((e as Error).message);
     }
@@ -77,6 +93,7 @@ export function PagosRecepcion() {
         setMensaje(`Pago de ${pago.pacienteNombre} rechazado.`);
       }
       await cargar();
+      await cargarCitas();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -87,6 +104,7 @@ export function PagosRecepcion() {
   const abrirCobro = () => {
     setCobroForm({ citaId: '', monto: '', metodo: 'EFECTIVO' });
     setCobroError(null);
+    void cargarCitas();
     setCobroAbierto(true);
   };
 
@@ -95,16 +113,22 @@ export function PagosRecepcion() {
   const manejarCobro = async (evento: React.FormEvent) => {
     evento.preventDefault();
     setCobroError(null);
+    const montoNum = Number(cobroForm.monto);
+    if (!Number.isFinite(montoNum) || montoNum <= 0) {
+      setCobroError('Ingresa un monto válido mayor a 0.');
+      return;
+    }
     setCobroCargando(true);
     try {
       await registrarPagoManual({
         citaId: cobroForm.citaId,
-        monto: Number(cobroForm.monto),
+        monto: montoNum,
         metodo: cobroForm.metodo
       });
       setMensaje('Pago en caja registrado correctamente.');
       cerrarCobro();
       await cargar();
+      await cargarCitas();
     } catch (e) {
       setCobroError((e as Error).message);
     } finally {
@@ -124,7 +148,7 @@ export function PagosRecepcion() {
           </p>
         </div>
         <div className="encabezado-acciones">
-          <button type="button" className="boton-secundario" onClick={cargar}>
+          <button type="button" className="boton-secundario" onClick={recargar}>
             Actualizar
           </button>
           <button type="button" className="boton-primario" onClick={abrirCobro}>
@@ -194,6 +218,7 @@ export function PagosRecepcion() {
                       <div className="tabla-acciones">
                         <button
                           type="button"
+                          className="boton-primario"
                           onClick={() => accion(pago, true)}
                           disabled={procesandoId === pago.id}
                         >
@@ -251,7 +276,7 @@ export function PagosRecepcion() {
                   type="number"
                   value={cobroForm.monto}
                   onChange={(e) => setCobroForm((prev) => ({ ...prev, monto: e.target.value}))}
-                  min="0"
+                  min="0.01"
                   step="0.01"
                   required
                 />
@@ -274,15 +299,23 @@ export function PagosRecepcion() {
               <button type="button" className="boton-secundario" onClick={cerrarCobro}>
                 Cancelar
               </button>
-              <button type="submit" disabled={cobroCargando || !cobroForm.citaId || !cobroForm.monto}>
+              <button
+                type="submit"
+                className="boton-primario"
+                disabled={cobroCargando || !cobroForm.citaId || !cobroForm.monto}
+              >
                 {cobroCargando ? 'Registrando...' : 'Cobrar'}
               </button>
             </div>
           </form>
         </div>
       )}
-      <Paginador pagina={pagina} cantidad={pagos.length} onCambiar={setPagina}/>
-      <Devoluciones personal/>
+      <VerMas
+        hayMas={hayMas}
+        cargando={cargandoMas}
+        cantidadMostrada={pagos.length}
+        onVerMas={() => setPagina((p) => p + 1)}
+      />
     </section>
   );
 }

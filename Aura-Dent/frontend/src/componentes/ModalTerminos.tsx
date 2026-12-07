@@ -31,7 +31,7 @@ export function ModalTerminos({ abierto, onCerrar, onAceptar }: Props) {
             Cerrar
           </button>
           {onAceptar && (
-            <button type="button" onClick={onAceptar}>
+            <button type="button" className="btn-primary" onClick={onAceptar}>
               Aceptar
             </button>
           )}

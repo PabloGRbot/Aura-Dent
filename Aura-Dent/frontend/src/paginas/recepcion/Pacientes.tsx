@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { Selector } from '../../componentes/Selector';
-import { Paginador } from '../../componentes/Paginador';
+import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
 import { FechaFormulario } from '../../componentes/FechaFormulario';
 import { useConfirmacion } from '../../componentes/Confirmacion';
 import {
@@ -12,12 +12,28 @@ import {
   DatosPaciente
 } from '../../api/recepcion';
 import { listarOdontologos, Odontologo } from '../../api/odontologos';
+import { ESTADOS_CIVILES } from '../../tipos';
+import {
+  limpiarOpcional,
+  limpiarTexto,
+  soloDigitos,
+  soloLetrasNombre,
+  validarDniCeSoloNumeros,
+  validarEmailCampo,
+  validarFechaNacimientoCampo,
+  validarNombreCampo,
+  validarTelefonoSoloNumeros
+} from '../../utilidades/validaciones';
 
 const FORM_VACIO: DatosPaciente = {
   nombres: '',
   apellidos: '',
   email: '',
   dniCe: '',
+  telefono: '',
+  domicilio: null,
+  ocupacion: null,
+  estadoCivil: null,
   fechaNacimiento: null,
   alergias: null,
   odontologoAsignadoId: null
@@ -31,35 +47,30 @@ function hoyLocal(): string {
   return desplazado.toISOString().slice(0, 10);
 }
 
-function validarPaciente(datos: DatosPaciente): ErroresPaciente {
+function validarPaciente(datos: DatosPaciente, dniOriginal?: string): ErroresPaciente {
   const errores: ErroresPaciente = {};
 
-  if (!datos.nombres.trim()) {
-    errores.nombres = 'Ingresa el nombre del paciente.';
+  const errorNombres = validarNombreCampo(datos.nombres, 'El nombre del paciente');
+  if (errorNombres) errores.nombres = errorNombres;
+
+  const errorApellidos = validarNombreCampo(datos.apellidos, 'Los apellidos del paciente');
+  if (errorApellidos) errores.apellidos = errorApellidos;
+
+  const errorEmail = validarEmailCampo(datos.email);
+  if (errorEmail) errores.email = errorEmail;
+
+  const errorDni = validarDniCeSoloNumeros(datos.dniCe, dniOriginal);
+  if (errorDni) {
+    errores.dniCe = errorDni;
   }
-  if (!datos.apellidos.trim()) {
-    errores.apellidos = 'Ingresa los apellidos del paciente.';
+  const errorTel = validarTelefonoSoloNumeros(datos.telefono);
+  if (errorTel) {
+    errores.telefono = errorTel;
   }
 
-  const email = datos.email.trim();
-  if (!email) {
-    errores.email = 'Ingresa el correo electrónico.';
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errores.email = 'Escribe un correo electrónico válido.';
-  }
-
-  if (!datos.dniCe.trim()) {
-    errores.dniCe = 'Ingresa el DNI o carné de extranjería.';
-  }
-
-  if (datos.fechaNacimiento) {
-    const nacimiento = new Date(`${datos.fechaNacimiento}T00:00:00`);
-    const hoy = new Date(`${hoyLocal()}T00:00:00`);
-    if (Number.isNaN(nacimiento.getTime())) {
-      errores.fechaNacimiento = 'Selecciona una fecha válida.';
-    } else if (nacimiento > hoy) {
-      errores.fechaNacimiento = 'La fecha de nacimiento no puede ser futura.';
-    }
+  const errorFecha = validarFechaNacimientoCampo(datos.fechaNacimiento);
+  if (errorFecha) {
+    errores.fechaNacimiento = errorFecha;
   }
 
   return errores;
@@ -83,19 +94,31 @@ export function PacientesRecepcion() {
   const [form, setForm] = useState<DatosPaciente | null>(null);
   const [erroresCampo, setErroresCampo] = useState<ErroresPaciente>({});
   const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [dniOriginal, setDniOriginal] = useState<string | undefined>(undefined);
   const [guardando, setGuardando] = useState(false);
   const [busqueda, setBusqueda] = useState('');
-  const [pagina,setPagina]=useState(1);
+  const [pagina, setPagina] = useState(1);
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
 
   const cargar = useCallback(async () => {
+    if (pagina > 1) setCargandoMas(true);
     try {
-      setPacientes(await listarPacientesRecepcion(pagina,busqueda,odontologoSeleccionado ?? ''));
+      const resultado = await listarPacientesRecepcion(
+        pagina,
+        busqueda,
+        odontologoSeleccionado ?? '',
+        LIMITE_LISTADO
+      );
+      setPacientes((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
+      setHayMas(resultado.length === LIMITE_LISTADO);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setCargando(false);
+      setCargandoMas(false);
     }
-  }, [pagina,busqueda,odontologoSeleccionado]);
+  }, [pagina, busqueda, odontologoSeleccionado]);
 
   useEffect(() => {
     cargar();
@@ -125,7 +148,8 @@ export function PacientesRecepcion() {
         p.nombres.toLowerCase().includes(termino) ||
         p.apellidos.toLowerCase().includes(termino) ||
         p.email.toLowerCase().includes(termino) ||
-        p.dniCe.includes(termino);
+        p.dniCe.includes(termino) ||
+        (p.telefono ?? '').includes(termino);
       const coincideOdontologo =
         !odontologoSeleccionado || p.odontologoAsignadoId === odontologoSeleccionado;
       return coincideTexto && coincideOdontologo;
@@ -139,6 +163,7 @@ export function PacientesRecepcion() {
 
   function abrirNuevo() {
     setEditandoId(null);
+    setDniOriginal(undefined);
     setForm({ ...FORM_VACIO });
     setErroresCampo({});
     setError(null);
@@ -150,11 +175,16 @@ export function PacientesRecepcion() {
 
   function abrirEditar(paciente: PacienteRecepcion) {
     setEditandoId(paciente.id);
+    setDniOriginal(paciente.dniCe);
     setForm({
       nombres: paciente.nombres,
       apellidos: paciente.apellidos,
       email: paciente.email,
       dniCe: paciente.dniCe,
+      telefono: paciente.telefono ?? '',
+      domicilio: paciente.domicilio ?? null,
+      ocupacion: paciente.ocupacion ?? null,
+      estadoCivil: paciente.estadoCivil ?? null,
       fechaNacimiento: paciente.fechaNacimiento ? paciente.fechaNacimiento.slice(0, 10) : null,
       alergias: paciente.alergias ?? null,
       odontologoAsignadoId: paciente.odontologoAsignadoId ?? null
@@ -174,7 +204,15 @@ export function PacientesRecepcion() {
   }
 
   function actualizarCampo(campo: keyof DatosPaciente, valor: string | null) {
-    setForm((previo) => (previo ? { ...previo, [campo]: valor } : previo));
+    let limpio = valor;
+    if (typeof valor === 'string') {
+      if (campo === 'dniCe' || campo === 'telefono') {
+        limpio = soloDigitos(valor);
+      } else if (campo === 'nombres' || campo === 'apellidos') {
+        limpio = soloLetrasNombre(valor);
+      }
+    }
+    setForm((previo) => (previo ? { ...previo, [campo]: limpio } : previo));
     setError(null);
     setErroresCampo((previos) => {
       if (!previos[campo]) return previos;
@@ -193,7 +231,7 @@ export function PacientesRecepcion() {
     evento.preventDefault();
     if (!form) return;
 
-    const errores = validarPaciente(form);
+    const errores = validarPaciente(form, editandoId ? dniOriginal : undefined);
     setErroresCampo(errores);
     if (Object.keys(errores).length > 0) {
       setError('Revisa los campos marcados antes de continuar.');
@@ -206,12 +244,16 @@ export function PacientesRecepcion() {
     try {
       const datos: DatosPaciente = {
         ...form,
-        nombres: form.nombres.trim(),
-        apellidos: form.apellidos.trim(),
+        nombres: limpiarTexto(form.nombres),
+        apellidos: limpiarTexto(form.apellidos),
         email: form.email.trim().toLowerCase(),
         dniCe: form.dniCe.trim(),
+        telefono: form.telefono.trim(),
+        domicilio: limpiarOpcional(form.domicilio),
+        ocupacion: limpiarOpcional(form.ocupacion),
+        estadoCivil: limpiarOpcional(form.estadoCivil),
         fechaNacimiento: form.fechaNacimiento || null,
-        alergias: form.alergias?.trim() ? form.alergias.trim() : null,
+        alergias: limpiarOpcional(form.alergias),
         odontologoAsignadoId: form.odontologoAsignadoId ?? null
       };
 
@@ -328,7 +370,7 @@ export function PacientesRecepcion() {
               : 'Prueba con otro nombre, DNI/CE o cambia el filtro de odontólogo.'}
           </p>
           {pacientes.length === 0 ? (
-            <button type="button" onClick={abrirNuevo}>
+            <button type="button" className="boton-primario" onClick={abrirNuevo}>
               Registrar paciente
             </button>
           ) : (
@@ -344,6 +386,8 @@ export function PacientesRecepcion() {
               <tr>
                 <th>Paciente</th>
                 <th>DNI / CE</th>
+                <th>Teléfono</th>
+                <th>Domicilio</th>
                 <th>Odontólogo asignado</th>
                 <th>Acciones</th>
               </tr>
@@ -369,6 +413,8 @@ export function PacientesRecepcion() {
                       </div>
                     </td>
                     <td className="dato-dni">{paciente.dniCe}</td>
+                    <td>{paciente.telefono ?? 'Sin registrar'}</td>
+                    <td>{paciente.domicilio ?? '—'}</td>
                     <td>
                       {odontologo ? (
                         <span className="badge-odontologo">
@@ -523,11 +569,14 @@ export function PacientesRecepcion() {
                     </span>
                     <input
                       id="paciente-dni"
+                      type="text"
                       value={form.dniCe}
                       onChange={(e) => actualizarCampo('dniCe', e.target.value)}
-                      placeholder="Ej. 12345678"
+                      placeholder="Ej. 45891234"
                       inputMode="numeric"
-                      maxLength={20}
+                      pattern="[0-9]*"
+                      minLength={8}
+                      maxLength={12}
                       required
                       aria-invalid={Boolean(erroresCampo.dniCe)}
                       aria-describedby={erroresCampo.dniCe ? 'error-paciente-dni' : undefined}
@@ -559,6 +608,72 @@ export function PacientesRecepcion() {
                         {erroresCampo.fechaNacimiento}
                       </span>
                     )}
+                  </label>
+
+                  <label
+                    htmlFor="paciente-telefono"
+                    className={erroresCampo.telefono ? 'campo-invalido' : undefined}
+                  >
+                    <span>
+                      Teléfono <span className="marca-requerido">*</span>
+                    </span>
+                    <input
+                      id="paciente-telefono"
+                      type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={form.telefono}
+                      onChange={(e) => actualizarCampo('telefono', e.target.value)}
+                      placeholder="Ej. 999888777"
+                      minLength={9}
+                      maxLength={9}
+                      required
+                      aria-invalid={Boolean(erroresCampo.telefono)}
+                      aria-describedby={erroresCampo.telefono ? 'error-paciente-telefono' : undefined}
+                    />
+                    {erroresCampo.telefono && (
+                      <span className="mensaje-campo" id="error-paciente-telefono">
+                        {erroresCampo.telefono}
+                      </span>
+                    )}
+                  </label>
+
+                  <label htmlFor="paciente-domicilio">
+                    Domicilio
+                    <input
+                      id="paciente-domicilio"
+                      value={form.domicilio ?? ''}
+                      onChange={(e) => actualizarCampo('domicilio', e.target.value || null)}
+                      placeholder="Opcional"
+                      maxLength={200}
+                    />
+                  </label>
+
+                  <label htmlFor="paciente-ocupacion">
+                    Ocupación
+                    <input
+                      id="paciente-ocupacion"
+                      value={form.ocupacion ?? ''}
+                      onChange={(e) => actualizarCampo('ocupacion', e.target.value || null)}
+                      placeholder="Opcional"
+                      maxLength={100}
+                    />
+                  </label>
+
+                  <label htmlFor="paciente-estado-civil">
+                    Estado civil
+                    <Selector
+                      id="paciente-estado-civil"
+                      value={form.estadoCivil ?? ''}
+                      onChange={(e) => actualizarCampo('estadoCivil', e.target.value || null)}
+                    >
+                      <option value="">Sin especificar</option>
+                      {ESTADOS_CIVILES.map((ec) => (
+                        <option key={ec} value={ec}>
+                          {ec}
+                        </option>
+                      ))}
+                    </Selector>
                   </label>
 
                   <label
@@ -661,7 +776,7 @@ export function PacientesRecepcion() {
                 >
                   Cancelar
                 </button>
-                <button type="submit" disabled={guardando}>
+                <button type="submit" className="boton-primario" disabled={guardando}>
                   {guardando ? 'Guardando...' : editandoId ? 'Guardar cambios' : 'Registrar paciente'}
                 </button>
               </div>
@@ -701,7 +816,7 @@ export function PacientesRecepcion() {
               >
                 Cerrar
               </button>
-              <button type="button" onClick={copiarPassword}>
+              <button type="button" className="boton-primario" onClick={copiarPassword}>
                 {copiado ? '¡Copiado!' : 'Copiar contraseña'}
               </button>
             </div>
@@ -711,7 +826,12 @@ export function PacientesRecepcion() {
           </div>
         </div>
       )}
-      <Paginador pagina={pagina} cantidad={pacientes.length} onCambiar={setPagina}/>
+      <VerMas
+        hayMas={hayMas}
+        cargando={cargandoMas}
+        cantidadMostrada={pacientes.length}
+        onVerMas={() => setPagina((p) => p + 1)}
+      />
     </section>
   );
 }

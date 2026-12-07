@@ -7,6 +7,14 @@ import { UsuarioRepositorioPuerto } from '../../../dominio/puertos/salida/usuari
 import { HasheadorPuerto } from '../../../dominio/puertos/salida/hasheador_puerto';
 import { GeneradorId } from '../../../compartido/generador_id';
 import { ErrorAplicacion } from '../../../compartido/error_aplicacion';
+import {
+  limpiarTextoOpcional,
+  validarDniCe,
+  validarEmail,
+  validarFechaNacimiento,
+  validarNombrePersona,
+  validarTelefono
+} from '../../../compartido/validaciones_usuario';
 
 export class CrearUsuarioCasoUso implements CrearUsuarioPuerto {
   constructor(
@@ -16,28 +24,27 @@ export class CrearUsuarioCasoUso implements CrearUsuarioPuerto {
   ) {}
 
   async crear(solicitud: SolicitudCrearUsuario): Promise<Usuario> {
-    if (!solicitud.nombres?.trim() || !solicitud.apellidos?.trim()) {
-      throw new ErrorAplicacion('Nombres y apellidos son obligatorios', 'DATOS_INVALIDOS');
+    const nombres = validarNombrePersona(solicitud.nombres, 'El nombre');
+    const apellidos = validarNombrePersona(solicitud.apellidos, 'Los apellidos');
+    const email = validarEmail(solicitud.email);
+    if (
+      typeof solicitud.password !== 'string' ||
+      solicitud.password.trim().length < 6 ||
+      solicitud.password.length > 128
+    ) {
+      throw new ErrorAplicacion(
+        'La contraseña debe tener entre 6 y 128 caracteres válidos',
+        'DATOS_INVALIDOS'
+      );
     }
-    if (!solicitud.email?.trim()) {
-      throw new ErrorAplicacion('El email es obligatorio', 'DATOS_INVALIDOS');
-    }
-    if (!solicitud.password || solicitud.password.length < 6) {
-      throw new ErrorAplicacion('La contraseña debe tener al menos 6 caracteres', 'DATOS_INVALIDOS');
-    }
-    if (!solicitud.dniCe?.trim()) {
-      throw new ErrorAplicacion('El DNI/CE es obligatorio', 'DATOS_INVALIDOS');
-    }
+    const dniCe = validarDniCe(solicitud.dniCe);
+    const telefono = validarTelefono(solicitud.telefono);
+    const fechaNacimiento = validarFechaNacimiento(solicitud.fechaNacimiento);
+    const alergias = limpiarTextoOpcional(solicitud.alergias, 500, 'Alergias');
+    const domicilio = limpiarTextoOpcional(solicitud.domicilio, 200, 'Domicilio');
+    const ocupacion = limpiarTextoOpcional(solicitud.ocupacion, 100, 'Ocupación');
+    const estadoCivil = limpiarTextoOpcional(solicitud.estadoCivil, 30, 'Estado civil');
 
-    if (solicitud.fechaNacimiento) {
-      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-      const nacimiento = new Date(solicitud.fechaNacimiento); nacimiento.setHours(0, 0, 0, 0);
-      if (nacimiento > hoy) {
-        throw new ErrorAplicacion('La fecha de nacimiento no puede ser futura', 'DATOS_INVALIDOS');
-      }
-    }
-
-    const email = solicitud.email.trim().toLowerCase();
     if (await this.usuarioRepositorio.buscarPorEmail(email)) {
       throw new ErrorAplicacion('El email ya está registrado', 'EMAIL_DUPLICADO');
     }
@@ -45,15 +52,19 @@ export class CrearUsuarioCasoUso implements CrearUsuarioPuerto {
     const passwordHash = await this.hasheador.hashear(solicitud.password);
     const usuario = new Usuario(
       this.generadorId.generar(),
-      solicitud.nombres.trim(),
-      solicitud.apellidos.trim(),
+      nombres,
+      apellidos,
       email,
       passwordHash,
-      solicitud.dniCe.trim(),
-      solicitud.fechaNacimiento,
-      solicitud.alergias,
+      dniCe,
+      fechaNacimiento,
+      alergias,
       solicitud.rol,
-      solicitud.odontologoAsignadoId ?? null
+      solicitud.odontologoAsignadoId ?? null,
+      telefono,
+      domicilio,
+      ocupacion,
+      estadoCivil
     );
 
     try {

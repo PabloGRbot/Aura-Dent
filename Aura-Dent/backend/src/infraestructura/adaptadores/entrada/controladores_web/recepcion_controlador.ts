@@ -23,6 +23,7 @@ import { CrearCitaPuerto, SolicitudCita } from '../../../../dominio/puertos/entr
 import { CitaAgendaItem } from '../../../../dominio/puertos/salida/cita_repositorio_puerto';
 import { PagoDetalle } from '../../../../dominio/puertos/salida/pago_repositorio_puerto';
 import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
+import { validarFechaNacimiento } from '../../../../compartido/validaciones_usuario';
 import { autorizar } from '../middlewares/autenticacion_middleware';
 
 const MONTO_ADELANTO = 10;
@@ -108,7 +109,11 @@ function aPacienteDto(usuario: Usuario) {
     fechaNacimiento: aFechaInput(usuario.fechaNacimiento),
     alergias: usuario.alergias,
     rol: usuario.rol,
-    odontologoAsignadoId: usuario.odontologoAsignadoId
+    odontologoAsignadoId: usuario.odontologoAsignadoId,
+    telefono: usuario.telefono,
+    domicilio: usuario.domicilio,
+    ocupacion: usuario.ocupacion,
+    estadoCivil: usuario.estadoCivil
   };
 }
 
@@ -165,7 +170,18 @@ export function crearRecepcionControlador(
 
   router.post('/recepcion/pacientes', async (req: Request, res: Response) => {
     try {
-      const { nombres, apellidos, email, dniCe, fechaNacimiento, alergias } = req.body;
+      const {
+        nombres,
+        apellidos,
+        email,
+        dniCe,
+        fechaNacimiento,
+        alergias,
+        telefono,
+        domicilio,
+        ocupacion,
+        estadoCivil
+      } = req.body;
       const password = generarContrasenaTemporal();
       const usuario = await crearUsuario.crear({
         nombres,
@@ -173,10 +189,14 @@ export function crearRecepcionControlador(
         email,
         password,
         dniCe,
-        fechaNacimiento: fechaNacimiento ? new Date(fechaNacimiento) : null,
+        fechaNacimiento: validarFechaNacimiento(fechaNacimiento),
         alergias: alergias ?? null,
         rol: 'Paciente',
-        odontologoAsignadoId: req.body.odontologoAsignadoId ?? null
+        odontologoAsignadoId: req.body.odontologoAsignadoId ?? null,
+        telefono,
+        domicilio: domicilio ?? null,
+        ocupacion: ocupacion ?? null,
+        estadoCivil: estadoCivil ?? null
       });
       res.status(201).json({ ...aPacienteDto(usuario), passwordTemporal: password });
     } catch (error) {
@@ -195,10 +215,17 @@ export function crearRecepcionControlador(
         apellidos: req.body.apellidos,
         email: req.body.email,
         dniCe: req.body.dniCe,
-        fechaNacimiento: req.body.fechaNacimiento ? new Date(req.body.fechaNacimiento) : null,
+        fechaNacimiento:
+          req.body.fechaNacimiento === undefined
+            ? undefined
+            : validarFechaNacimiento(req.body.fechaNacimiento),
         alergias: req.body.alergias ?? null,
         rol: 'Paciente',
-        odontologoAsignadoId: req.body.odontologoAsignadoId ?? null
+        odontologoAsignadoId: req.body.odontologoAsignadoId ?? null,
+        telefono: req.body.telefono,
+        domicilio: req.body.domicilio,
+        ocupacion: req.body.ocupacion,
+        estadoCivil: req.body.estadoCivil
       });
       res.json(aPacienteDto(usuario));
     } catch (error) {
@@ -280,8 +307,16 @@ export function crearRecepcionControlador(
   });
 
   router.post('/recepcion/pagos/manual', async (req: Request, res: Response) => {
+    const { citaId, monto, metodo, tipo } = req.body ?? {};
+    if (typeof citaId !== 'string' || !ES_UUID.test(citaId)) {
+      res.status(400).json({ mensaje: 'Selecciona una cita válida.' });
+      return;
+    }
+    if (!['EFECTIVO', 'TARJETA', 'YAPE', 'PLIN', 'QR'].includes(String(metodo))) {
+      res.status(400).json({ mensaje: 'Método de pago no válido.' });
+      return;
+    }
     try {
-      const { citaId, monto, metodo, tipo } = req.body;
       const pago = await registrarPagoManual.registrar({
         citaId,
         monto: Number(monto),

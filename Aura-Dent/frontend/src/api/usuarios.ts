@@ -9,11 +9,17 @@ export interface DatosUsuario {
   dniCe: string;
   fechaNacimiento: string | null;
   alergias: string | null;
+  telefono: string;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
   rol: Rol;
 }
 
-export function listarUsuarios(pagina=1,q=''): Promise<Usuario[]> {
-  return peticion<Usuario[]>(`/api/usuarios?pagina=${pagina}&q=${encodeURIComponent(q)}`);
+export function listarUsuarios(pagina = 1, q = '', limite = 10): Promise<Usuario[]> {
+  return peticion<Usuario[]>(
+    `/api/usuarios?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 }
 
 export function crearUsuario(datos: DatosUsuario): Promise<Usuario> {

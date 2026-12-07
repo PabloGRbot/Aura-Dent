@@ -74,7 +74,21 @@ export class ComprobantePostgresRepositorio implements ComprobanteSalidaPuerto {
 
   async listar(): Promise<Comprobante[]> {
     const { rows } = await (this.cliente ?? this.pool).query<ComprobanteFila>(
-      'SELECT * FROM comprobantes WHERE (serie||\'-\'||correlativo) ILIKE $3 ORDER BY emitido_en DESC,id DESC LIMIT $1 OFFSET $2',[...parametrosListado()]
+      `SELECT c.* FROM comprobantes c
+        LEFT JOIN citas ci ON ci.id = c.cita_id
+        LEFT JOIN usuarios u ON u.id = ci.paciente_id
+        WHERE (
+          c.serie || '-' || c.correlativo::text || ' ' ||
+          c.serie || '-' || LPAD(c.correlativo::text, 6, '0') || ' ' ||
+          COALESCE(c.ruc_cliente, '') || ' ' ||
+          COALESCE(c.razon_social, '') || ' ' ||
+          COALESCE(u.nombres, '') || ' ' ||
+          COALESCE(u.apellidos, '') || ' ' ||
+          COALESCE(u.dni_ce, '')
+        ) ILIKE $3
+        ORDER BY c.emitido_en DESC, c.id DESC
+        LIMIT $1 OFFSET $2`,
+      [...parametrosListado()]
     );
     return rows.map((fila) => this.aDominio(fila));
   }

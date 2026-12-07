@@ -1,10 +1,12 @@
 import { FormEvent, useState } from 'react';
-import { ArrowLeft, LogIn, Sparkles } from 'lucide-react';
+import { ArrowLeft, LogIn } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { login } from '../api/autenticacion';
+import { LogoAuraDent } from '../componentes/LogoAuraDent';
 import { BlobDecorativo } from '../componentes/ui/BlobDecorativo';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
 import { RUTA_INICIO_POR_ROL } from '../navegacion';
+import { validarEmailCampo } from '../utilidades/validaciones';
 
 export function Login() {
   const { usuario, iniciarSesion } = useAutenticacion();
@@ -17,9 +19,18 @@ export function Login() {
   async function manejarEnvio(evento: FormEvent) {
     evento.preventDefault();
     setError(null);
+    const errorEmail = validarEmailCampo(email);
+    if (errorEmail) {
+      setError(errorEmail);
+      return;
+    }
+    if (!password) {
+      setError('Ingresa tu contraseña.');
+      return;
+    }
     setEnviando(true);
     try {
-      const sesion = await login(email, password);
+      const sesion = await login(email.trim().toLowerCase(), password);
       iniciarSesion(sesion.token, sesion.usuario);
       navegar(RUTA_INICIO_POR_ROL[sesion.usuario.rol], { replace: true });
     } catch (e) {
@@ -42,9 +53,7 @@ export function Login() {
         onSubmit={manejarEnvio}
       >
         <div className="flex items-center justify-center gap-2.5 mb-2">
-          <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-hi-yellow text-deep-ink">
-            <Sparkles size={20} />
-          </span>
+          <LogoAuraDent />
           <h1 className="font-hedvig text-heading font-bold text-deep-ink">Aura-Dent</h1>
         </div>
         <p className="font-inter text-body-sm text-slate-text text-center mb-8">

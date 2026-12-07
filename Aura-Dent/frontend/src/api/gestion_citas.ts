@@ -13,7 +13,10 @@ export const cancelarCita=(id:string,solicitarDevolucion:boolean,motivo:string,p
 export const reprogramarCita=(id:string,fecha:string,odontologoId:string)=>peticion<Cita>(`/api/citas/${id}/reprogramar`,{method:'POST',body:JSON.stringify({fecha,odontologoId})});
 export const registrarInasistencia=(id:string)=>peticion(`/api/citas/${id}/inasistencia`,{method:'POST'});
 export const listarEventos=(id:string,pagina=1)=>peticion<Evento[]>(`/api/citas/${id}/eventos?pagina=${pagina}&vista=resumen`);
-export const listarDevoluciones=(pagina=1)=>peticion<Devolucion[]>(`/api/devoluciones?pagina=${pagina}`);
+export const listarDevoluciones = (pagina = 1, q = '', limite = 10) =>
+  peticion<Devolucion[]>(
+    `/api/devoluciones?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
 export const entregarDevolucion=(id:string,referencia:string)=>peticion(`/api/devoluciones/${id}/entregar`,{method:'POST',body:JSON.stringify({referencia})});
 export const obtenerResumen=(periodo:string)=>peticion<Resumen>(`/api/reportes/resumen?periodo=${periodo}`);
 export const duracionServicio=(servicio:string)=>({'Consulta general':30,'Limpieza dental':45,'Ortodoncia':45,'Blanqueamiento':60,'Endodoncia':60,'Implantes':90,'Odontopediatría':45}[servicio] ?? 30);

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Mail, MapPin, Moon, Phone, Sparkles, Sun } from 'lucide-react';
+import { Calendar, Mail, MapPin, Moon, Phone, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { obtenerConfiguracion } from '../api/configuracion';
 import { ChatIaWidget } from '../componentes/ChatIaWidget';
+import { LogoAuraDent } from '../componentes/LogoAuraDent';
 import { ServiciosCarousel } from '../componentes/ServiciosCarousel';
 import { BlobDecorativo } from '../componentes/ui/BlobDecorativo';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
@@ -50,9 +51,7 @@ export function InicioPublico() {
       <header className="sticky top-0 z-40 bg-soft-meadow/95 backdrop-blur-md border-b border-deep-ink/10">
         <div className="max-w-page mx-auto px-6 h-20 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 font-hedvig text-heading-sm font-bold text-deep-ink">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-hi-yellow text-deep-ink">
-              <Sparkles size={18} />
-            </span>
+            <LogoAuraDent />
             <span>Aura-Dent</span>
           </Link>
 
@@ -129,7 +128,7 @@ export function InicioPublico() {
       </section>
 
       {/* Servicios */}
-      <section className="py-16 sm:py-20" id="servicios">
+      <section className="py-16 sm:py-20 scroll-mt-20" id="servicios">
         <div className="max-w-page mx-auto px-6">
           <div className="mb-10 max-w-2xl">
             <span className="eyebrow block mb-2">Especialidades</span>
@@ -145,7 +144,7 @@ export function InicioPublico() {
       </section>
 
       {/* Horarios y ubicación */}
-      <section className="py-16 sm:py-20" id="horarios">
+      <section className="py-16 sm:py-20 scroll-mt-20" id="horarios">
         <div className="max-w-page mx-auto px-6">
           <div className="mb-10 max-w-2xl">
             <span className="eyebrow block mb-2">Visítanos</span>

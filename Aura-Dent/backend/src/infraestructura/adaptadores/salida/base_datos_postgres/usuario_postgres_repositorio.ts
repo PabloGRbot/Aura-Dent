@@ -1,5 +1,5 @@
 import { Pool, PoolClient } from 'pg';
-import { parametrosListado,contextoOperacion } from './contexto_operacion';
+import { parametrosListado, contextoOperacion } from './contexto_operacion';
 import { Rol, Usuario } from '../../../../dominio/modelos/usuario';
 import { UsuarioRepositorioPuerto } from '../../../../dominio/puertos/salida/usuario_repositorio_puerto';
 
@@ -14,6 +14,10 @@ interface UsuarioFila {
   alergias: string | null;
   rol: Rol;
   odontologo_asignado_id: string | null;
+  telefono: string | null;
+  domicilio: string | null;
+  ocupacion: string | null;
+  estado_civil: string | null;
 }
 
 export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
@@ -37,26 +41,32 @@ export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
 
   async listar(): Promise<Usuario[]> {
     const { rows } = await this.pool.query<UsuarioFila>(
-      `SELECT * FROM usuarios WHERE activo AND (nombres||' '||apellidos||' '||dni_ce||' '||email) ILIKE $3
-       ORDER BY rol,apellidos,nombres,id LIMIT $1 OFFSET $2`,[...parametrosListado()]
+      `SELECT * FROM usuarios WHERE activo
+       AND (nombres||' '||apellidos||' '||dni_ce||' '||email||' '||COALESCE(telefono,'')) ILIKE $3
+       ORDER BY rol,apellidos,nombres,id LIMIT $1 OFFSET $2`,
+      [...parametrosListado()]
     );
     return rows.map((fila) => this.aDominio(fila));
   }
 
   async listarPorRol(rol: Rol): Promise<Usuario[]> {
     const { rows } = await this.pool.query<UsuarioFila>(
-      `SELECT * FROM usuarios WHERE rol=$1 AND activo AND (nombres||' '||apellidos||' '||dni_ce||' '||email) ILIKE $4
+      `SELECT * FROM usuarios WHERE rol=$1 AND activo
+       AND (nombres||' '||apellidos||' '||dni_ce||' '||email||' '||COALESCE(telefono,'')) ILIKE $4
        AND ($5::uuid IS NULL OR odontologo_asignado_id=$5)
        ORDER BY apellidos,nombres,id LIMIT $2 OFFSET $3`,
-      [rol,...parametrosListado(),contextoOperacion.getStore()?.odontologoFiltro ?? null]
+      [rol, ...parametrosListado(), contextoOperacion.getStore()?.odontologoFiltro ?? null]
     );
     return rows.map((fila) => this.aDominio(fila));
   }
 
   async guardar(usuario: Usuario): Promise<void> {
     await this.pool.query(
-      `INSERT INTO usuarios (id, nombres, apellidos, email, password_hash, dni_ce, fecha_nacimiento, alergias, rol, odontologo_asignado_id)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      `INSERT INTO usuarios (
+        id, nombres, apellidos, email, password_hash, dni_ce,
+        fecha_nacimiento, alergias, rol, odontologo_asignado_id,
+        telefono, domicilio, ocupacion, estado_civil
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         usuario.id,
         usuario.nombres,
@@ -67,7 +77,11 @@ export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
         usuario.fechaNacimiento,
         usuario.alergias,
         usuario.rol,
-        usuario.odontologoAsignadoId ?? null
+        usuario.odontologoAsignadoId ?? null,
+        usuario.telefono ?? null,
+        usuario.domicilio ?? null,
+        usuario.ocupacion ?? null,
+        usuario.estadoCivil ?? null
       ]
     );
   }
@@ -77,7 +91,8 @@ export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
       `UPDATE usuarios
         SET nombres = $1, apellidos = $2, email = $3, password_hash = $4,
             dni_ce = $5, fecha_nacimiento = $6, alergias = $7, rol = $8,
-            odontologo_asignado_id = $10
+            odontologo_asignado_id = $10, telefono = $11, domicilio = $12,
+            ocupacion = $13, estado_civil = $14
         WHERE id = $9`,
       [
         usuario.nombres,
@@ -89,7 +104,11 @@ export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
         usuario.alergias,
         usuario.rol,
         usuario.id,
-        usuario.odontologoAsignadoId ?? null
+        usuario.odontologoAsignadoId ?? null,
+        usuario.telefono ?? null,
+        usuario.domicilio ?? null,
+        usuario.ocupacion ?? null,
+        usuario.estadoCivil ?? null
       ]
     );
   }
@@ -101,8 +120,9 @@ export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
   async listarPacientesPorOdontologo(odontologoId: string): Promise<Usuario[]> {
     const { rows } = await this.pool.query<UsuarioFila>(
       `SELECT * FROM usuarios WHERE activo AND rol='Paciente' AND odontologo_asignado_id=$1
-       AND (nombres||' '||apellidos||' '||dni_ce) ILIKE $4 ORDER BY apellidos,nombres,id LIMIT $2 OFFSET $3`,
-      [odontologoId,...parametrosListado()]
+       AND (nombres||' '||apellidos||' '||dni_ce||' '||COALESCE(telefono,'')) ILIKE $4
+       ORDER BY apellidos,nombres,id LIMIT $2 OFFSET $3`,
+      [odontologoId, ...parametrosListado()]
     );
     return rows.map((fila) => this.aDominio(fila));
   }
@@ -118,7 +138,11 @@ export class UsuarioPostgresRepositorio implements UsuarioRepositorioPuerto {
       fila.fecha_nacimiento,
       fila.alergias,
       fila.rol,
-      fila.odontologo_asignado_id
+      fila.odontologo_asignado_id,
+      fila.telefono ?? null,
+      fila.domicilio ?? null,
+      fila.ocupacion ?? null,
+      fila.estado_civil ?? null
     );
   }
 }

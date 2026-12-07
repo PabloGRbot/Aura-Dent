@@ -93,6 +93,8 @@ export function ModalPagoCita({ cita, onCerrar, onPagado }: Props) {
             value={referencia}
             onChange={(evento) => setReferencia(evento.target.value)}
             placeholder="CIP000000000000"
+            maxLength={120}
+            required
           />
         </label>
 
@@ -105,6 +107,7 @@ export function ModalPagoCita({ cita, onCerrar, onPagado }: Props) {
           </button>
           <button
             type="button"
+            className="btn-primary"
             onClick={confirmar}
             disabled={procesando || vencida || !referencia.trim()}
           >

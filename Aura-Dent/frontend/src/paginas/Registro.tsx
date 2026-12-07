@@ -1,13 +1,26 @@
 import { FormEvent, useState } from 'react';
-import { ArrowLeft, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowLeft, UserPlus } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { registrar } from '../api/autenticacion';
 import { FechaFormulario } from '../componentes/FechaFormulario';
+import { LogoAuraDent } from '../componentes/LogoAuraDent';
 import { ModalTerminos } from '../componentes/ModalTerminos';
 import { PoliticaCitas } from '../componentes/PoliticaCitas';
 import { BlobDecorativo } from '../componentes/ui/BlobDecorativo';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
 import { RUTA_INICIO_POR_ROL, RUTA_RESERVA_PACIENTE } from '../navegacion';
+import { ESTADOS_CIVILES } from '../tipos';
+import {
+  limpiarOpcional,
+  limpiarTexto,
+  soloDigitos,
+  soloLetrasNombre,
+  validarDniCeSoloNumeros,
+  validarEmailCampo,
+  validarFechaNacimientoCampo,
+  validarNombreCampo,
+  validarTelefonoSoloNumeros
+} from '../utilidades/validaciones';
 
 interface FormularioRegistro {
   nombres: string;
@@ -16,6 +29,10 @@ interface FormularioRegistro {
   password: string;
   confirmar: string;
   dniCe: string;
+  telefono: string;
+  domicilio: string;
+  ocupacion: string;
+  estadoCivil: string;
   fechaNacimiento: string;
   alergias: string;
 }
@@ -27,6 +44,10 @@ const FORMULARIO_VACIO: FormularioRegistro = {
   password: '',
   confirmar: '',
   dniCe: '',
+  telefono: '',
+  domicilio: '',
+  ocupacion: '',
+  estadoCivil: '',
   fechaNacimiento: '',
   alergias: ''
 };
@@ -42,15 +63,52 @@ export function Registro() {
   const [versionPolitica, setVersionPolitica] = useState('');
 
   function actualizarCampo(campo: keyof FormularioRegistro, valor: string) {
-    setForm((previo) => ({ ...previo, [campo]: valor }));
+    let limpio = valor;
+    if (campo === 'dniCe' || campo === 'telefono') {
+      limpio = soloDigitos(valor);
+    } else if (campo === 'nombres' || campo === 'apellidos') {
+      limpio = soloLetrasNombre(valor);
+    }
+    setForm((previo) => ({ ...previo, [campo]: limpio }));
   }
 
   async function manejarEnvio(evento: FormEvent) {
     evento.preventDefault();
     setError(null);
 
-    if (form.password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres');
+    const errorNombres = validarNombreCampo(form.nombres, 'El nombre');
+    if (errorNombres) {
+      setError(errorNombres);
+      return;
+    }
+    const errorApellidos = validarNombreCampo(form.apellidos, 'Los apellidos');
+    if (errorApellidos) {
+      setError(errorApellidos);
+      return;
+    }
+    const errorEmail = validarEmailCampo(form.email);
+    if (errorEmail) {
+      setError(errorEmail);
+      return;
+    }
+    const errorDni = validarDniCeSoloNumeros(form.dniCe);
+    if (errorDni) {
+      setError(errorDni);
+      return;
+    }
+    const errorTel = validarTelefonoSoloNumeros(form.telefono);
+    if (errorTel) {
+      setError(errorTel);
+      return;
+    }
+    const errorFecha = validarFechaNacimientoCampo(form.fechaNacimiento);
+    if (errorFecha) {
+      setError(errorFecha);
+      return;
+    }
+
+    if (form.password.trim().length < 6 || form.password.length > 128) {
+      setError('La contraseña debe tener entre 6 y 128 caracteres válidos');
       return;
     }
     if (form.password !== form.confirmar) {
@@ -62,25 +120,20 @@ export function Registro() {
       return;
     }
 
-    if (form.fechaNacimiento) {
-      const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
-      const nacimiento = new Date(form.fechaNacimiento); nacimiento.setHours(0, 0, 0, 0);
-      if (nacimiento > hoy) {
-        setError('La fecha de nacimiento no puede ser futura');
-        return;
-      }
-    }
-
     setEnviando(true);
     try {
       const sesion = await registrar({
-        nombres: form.nombres,
-        apellidos: form.apellidos,
-        email: form.email,
+        nombres: limpiarTexto(form.nombres),
+        apellidos: limpiarTexto(form.apellidos),
+        email: form.email.trim().toLowerCase(),
         password: form.password,
-        dniCe: form.dniCe,
+        dniCe: form.dniCe.trim(),
+        telefono: form.telefono.trim(),
+        domicilio: limpiarOpcional(form.domicilio),
+        ocupacion: limpiarOpcional(form.ocupacion),
+        estadoCivil: limpiarOpcional(form.estadoCivil),
         fechaNacimiento: form.fechaNacimiento || null,
-        alergias: form.alergias || null,
+        alergias: limpiarOpcional(form.alergias),
         aceptaTerminos: true,
         versionPolitica
       });
@@ -106,9 +159,7 @@ export function Registro() {
         onSubmit={manejarEnvio}
       >
         <div className="flex items-center justify-center gap-2.5 mb-2">
-          <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-hi-yellow text-deep-ink">
-            <Sparkles size={20} />
-          </span>
+          <LogoAuraDent />
           <h1 className="font-hedvig text-heading font-bold text-deep-ink">Aura-Dent</h1>
         </div>
         <p className="font-inter text-body-sm text-slate-text text-center mb-8">
@@ -150,20 +201,80 @@ export function Registro() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="input-label">DNI / CE</label>
+              <label className="input-label">DNI / CE *</label>
               <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                minLength={8}
+                maxLength={12}
                 className="input-pill"
                 value={form.dniCe}
                 onChange={(e) => actualizarCampo('dniCe', e.target.value)}
+                placeholder="Ej. 45891234"
                 required
               />
             </div>
             <div>
-              <label className="input-label">Fecha de nacimiento</label>
+              <label className="input-label">Teléfono *</label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                minLength={9}
+                maxLength={9}
+                className="input-pill"
+                value={form.telefono}
+                onChange={(e) => actualizarCampo('telefono', e.target.value)}
+                placeholder="Ej. 999888777"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="input-label">Fecha de nacimiento (opcional)</label>
               <FechaFormulario
                 value={form.fechaNacimiento}
                 onChange={(e) => actualizarCampo('fechaNacimiento', e.target.value)}
               />
+            </div>
+            <div>
+              <label className="input-label">Domicilio (opcional)</label>
+              <input
+                className="input-pill"
+                value={form.domicilio}
+                onChange={(e) => actualizarCampo('domicilio', e.target.value)}
+                placeholder="Ej. Lima"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="input-label">Ocupación (opcional)</label>
+              <input
+                className="input-pill"
+                value={form.ocupacion}
+                onChange={(e) => actualizarCampo('ocupacion', e.target.value)}
+                placeholder="Opcional"
+              />
+            </div>
+            <div>
+              <label className="input-label">Estado civil (opcional)</label>
+              <select
+                className="input-pill"
+                value={form.estadoCivil}
+                onChange={(e) => actualizarCampo('estadoCivil', e.target.value)}
+              >
+                <option value="">Sin especificar</option>
+                {ESTADOS_CIVILES.map((ec) => (
+                  <option key={ec} value={ec}>
+                    {ec}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 

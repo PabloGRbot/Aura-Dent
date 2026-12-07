@@ -226,6 +226,12 @@ export class GestionCitasPostgres {
     return {odontologoId:doctor,fecha:new Date(base),intervalos};
   }
   async consultarDisponibilidad(consulta:{odontologoId:string;fecha:Date}) {
+    if (typeof consulta.odontologoId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(consulta.odontologoId)) {
+      throw new ErrorAplicacion('Odontólogo inválido.', 'DATOS_INVALIDOS');
+    }
+    if (!(consulta.fecha instanceof Date) || !Number.isFinite(consulta.fecha.getTime())) {
+      throw new ErrorAplicacion('Fecha inválida.', 'DATOS_INVALIDOS');
+    }
     const dia=new Date(consulta.fecha.getTime()-5*3600000).toISOString().slice(0,10);
     const d=await this.disponibilidad(consulta.odontologoId,dia);
     return new Disponibilidad(d.odontologoId,d.fecha,d.intervalos);

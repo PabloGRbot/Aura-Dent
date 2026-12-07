@@ -7,7 +7,10 @@ import {
   ListarUsuariosPuerto
 } from '../../../../dominio/puertos/entrada/gestion_usuarios_puerto';
 import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
+import { validarFechaNacimiento } from '../../../../compartido/validaciones_usuario';
 import { autorizar } from '../middlewares/autenticacion_middleware';
+
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function aUsuarioDto(usuario: Usuario) {
   return {
@@ -18,7 +21,11 @@ function aUsuarioDto(usuario: Usuario) {
     dniCe: usuario.dniCe,
     fechaNacimiento: usuario.fechaNacimiento,
     alergias: usuario.alergias,
-    rol: usuario.rol
+    rol: usuario.rol,
+    telefono: usuario.telefono,
+    domicilio: usuario.domicilio,
+    ocupacion: usuario.ocupacion,
+    estadoCivil: usuario.estadoCivil
   };
 }
 
@@ -63,9 +70,13 @@ export function crearUsuariosControlador(
         email: req.body.email,
         password: req.body.password,
         dniCe: req.body.dniCe,
-        fechaNacimiento: req.body.fechaNacimiento ? new Date(req.body.fechaNacimiento) : null,
+        fechaNacimiento: validarFechaNacimiento(req.body.fechaNacimiento),
         alergias: req.body.alergias ?? null,
-        rol: req.body.rol as Rol
+        rol: req.body.rol as Rol,
+        telefono: req.body.telefono,
+        domicilio: req.body.domicilio ?? null,
+        ocupacion: req.body.ocupacion ?? null,
+        estadoCivil: req.body.estadoCivil ?? null
       });
       res.status(201).json(aUsuarioDto(usuario));
     } catch (error) {
@@ -74,6 +85,10 @@ export function crearUsuariosControlador(
   });
 
   router.put('/usuarios/:id', async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(404).json({ mensaje: 'Usuario no encontrado' });
+      return;
+    }
     try {
       const usuario = await actualizar.actualizar(req.params.id, {
         nombres: req.body.nombres,
@@ -84,11 +99,13 @@ export function crearUsuariosControlador(
         fechaNacimiento:
           req.body.fechaNacimiento === undefined
             ? undefined
-            : req.body.fechaNacimiento
-              ? new Date(req.body.fechaNacimiento)
-              : null,
+            : validarFechaNacimiento(req.body.fechaNacimiento),
         alergias: req.body.alergias,
-        rol: req.body.rol as Rol | undefined
+        rol: req.body.rol as Rol | undefined,
+        telefono: req.body.telefono,
+        domicilio: req.body.domicilio,
+        ocupacion: req.body.ocupacion,
+        estadoCivil: req.body.estadoCivil
       });
       res.json(aUsuarioDto(usuario));
     } catch (error) {
@@ -97,6 +114,10 @@ export function crearUsuariosControlador(
   });
 
   router.delete('/usuarios/:id', async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.id)) {
+      res.status(404).json({ mensaje: 'Usuario no encontrado' });
+      return;
+    }
     try {
       await eliminar.eliminar(req.params.id);
       res.status(204).send();

@@ -158,10 +158,7 @@ export function RegistrarCita() {
                         {item.nombre}
                       </p>
                     </div>
-                    <div className="flex items-center justify-between font-inter text-body-sm">
-                      <span className="font-semibold text-deep-ink">
-                        {formatearSoles(item.precio)}
-                      </span>
+                    <div className="flex items-center justify-end font-inter text-body-sm">
                       <span className="text-slate-text flex items-center gap-1 text-caption">
                         <Clock size={12} /> {item.duracion}
                       </span>
@@ -259,7 +256,7 @@ export function RegistrarCita() {
                 Consultando horarios disponibles…
               </p>
             )}
-            {!consultando && slots.length === 0 && (
+            {!consultando && !error && slots.length === 0 && (
               <p
                 className="bg-canvas rounded-card-sm p-4 font-inter text-body-sm text-slate-text"
                 role="status"
@@ -300,13 +297,18 @@ export function RegistrarCita() {
               <button
                 type="button"
                 className="btn-primary disabled:opacity-50"
-                disabled={!hora || creando || !politicaAceptada || consultando}
+                disabled={!hora || creando || consultando}
                 onClick={confirmarReserva}
               >
                 <Sparkles size={16} />
                 <span>{creando ? 'Registrando...' : 'Confirmar reserva'}</span>
               </button>
             </div>
+            {hora && !politicaAceptada && (
+              <p className="mt-3 font-inter text-body-sm text-amber-700" role="status">
+                Acepta la política de citas debajo para poder confirmar tu reserva.
+              </p>
+            )}
           </div>
         )}
       </div>

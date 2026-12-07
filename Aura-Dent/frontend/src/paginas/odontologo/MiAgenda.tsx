@@ -3,10 +3,13 @@ import { asignarCita, crearNota, obtenerAgenda, obtenerNotasCita } from '../../a
 import { useAutenticacion } from '../../contexto/ContextoAutenticacion';
 import { ETIQUETA_ESTADO, formatearFecha } from '../../formato';
 import { CitaAgenda, NotaClinica } from '../../tipos';
-import { Paginador } from '../../componentes/Paginador';
+import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
 
 export function MiAgenda() {
-  const [pagina,setPagina]=useState(1);
+  const [pagina, setPagina] = useState(1);
+  const [busqueda, setBusqueda] = useState('');
+  const [hayMas, setHayMas] = useState(false);
+  const [cargandoMas, setCargandoMas] = useState(false);
   const { usuario } = useAutenticacion();
   const [agenda, setAgenda] = useState<CitaAgenda[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -18,17 +21,21 @@ export function MiAgenda() {
   const [procesando, setProcesando] = useState(false);
 
   const cargar = useCallback(async () => {
+    if (pagina > 1) setCargandoMas(true);
     try {
-      setAgenda(await obtenerAgenda(pagina));
+      const resultado = await obtenerAgenda(pagina, busqueda, LIMITE_LISTADO);
+      setAgenda((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
+      setHayMas(resultado.length === LIMITE_LISTADO);
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setCargando(false);
+      setCargandoMas(false);
     }
-  }, [pagina]);
+  }, [pagina, busqueda]);
 
   useEffect(() => {
-    cargar();
+    void cargar();
   }, [cargar]);
 
   if (!usuario) {
@@ -38,13 +45,18 @@ export function MiAgenda() {
   const mias = agenda.filter((cita) => cita.odontologoId === usuario.id);
   const disponibles = agenda.filter((cita) => !cita.odontologoId);
 
+  const recargar = () => {
+    if (pagina !== 1) setPagina(1);
+    else void cargar();
+  };
+
   async function tomar(cita: CitaAgenda) {
     setError(null);
     setMensaje(null);
     try {
       await asignarCita(cita.id);
       setMensaje(`Tomaste la cita de ${cita.pacienteNombre}.`);
-      await cargar();
+      recargar();
     } catch (e) {
       setError((e as Error).message);
     }
@@ -74,7 +86,7 @@ export function MiAgenda() {
       setContenido('');
       setNotas(await obtenerNotasCita(citaActiva.id));
       setMensaje('Nota registrada. La cita quedó marcada como atendida.');
-      await cargar();
+      recargar();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -84,10 +96,27 @@ export function MiAgenda() {
 
   return (
     <section className="panel">
-      <h1>Mi agenda</h1>
-      <p className="subtitulo">
-        Toma las citas confirmadas y registra la nota clínica al finalizar la atención.
-      </p>
+      <div className="encabezado-seccion">
+        <div>
+          <h1>Mi agenda</h1>
+          <p className="subtitulo">
+            Toma las citas confirmadas y registra la nota clínica al finalizar la atención.
+          </p>
+        </div>
+      </div>
+
+      <label className="campo-busqueda mb-6">
+        Buscar en mi agenda
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(e) => {
+            setPagina(1);
+            setBusqueda(e.target.value);
+          }}
+          placeholder="Paciente, DNI/CE o servicio..."
+        />
+      </label>
 
       {mensaje && <p className="exito">{mensaje}</p>}
       {error && !citaActiva && <p className="error">{error}</p>}
@@ -95,80 +124,94 @@ export function MiAgenda() {
       {cargando ? (
         <p className="subtitulo">Cargando agenda...</p>
       ) : (
-        <>
-          <h3 className="reserva-titulo">Citas disponibles para tomar</h3>
-          {disponibles.length === 0 ? (
-            <p className="subtitulo">No hay citas confirmadas sin asignar.</p>
-          ) : (
-            <div className="tabla-contenedor">
-              <table className="tabla">
-                <thead>
-                  <tr>
-                    <th>Paciente</th>
-                    <th>Fecha</th>
-                    <th>Servicio</th>
-                    <th>Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {disponibles.map((cita) => (
-                    <tr key={cita.id}>
-                      <td>{cita.pacienteNombre}</td>
-                      <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
-                      <td>{cita.servicio ?? 'Consulta general'}</td>
-                      <td>
-                        <button type="button" onClick={() => tomar(cita)}>
-                          Tomar cita
-                        </button>
-                      </td>
+        <div className="flex flex-col gap-8">
+          <section className="agenda-bloque">
+            <h3 className="reserva-titulo">
+              <span>Citas disponibles para tomar</span>
+              <span className="ficha-contador">{disponibles.length}</span>
+            </h3>
+            {disponibles.length === 0 ? (
+              <p className="agenda-vacio">No hay citas confirmadas sin asignar por el momento.</p>
+            ) : (
+              <div className="tabla-contenedor">
+                <table className="tabla">
+                  <thead>
+                    <tr>
+                      <th>Paciente</th>
+                      <th>Fecha</th>
+                      <th>Servicio</th>
+                      <th>Acción</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {disponibles.map((cita) => (
+                      <tr key={cita.id}>
+                        <td>{cita.pacienteNombre}</td>
+                        <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
+                        <td>{cita.servicio ?? 'Consulta general'}</td>
+                        <td>
+                          <button type="button" className="boton-primario" onClick={() => tomar(cita)}>
+                            Tomar cita
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
-          <h3 className="reserva-titulo">Mis citas asignadas</h3>
-          {mias.length === 0 ? (
-            <p className="subtitulo">Aún no tienes citas asignadas.</p>
-          ) : (
-            <div className="tabla-contenedor">
-              <table className="tabla">
-                <thead>
-                  <tr>
-                    <th>Paciente</th>
-                    <th>Fecha</th>
-                    <th>Servicio</th>
-                    <th>Estado</th>
-                    <th>Acción</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {mias.map((cita) => (
-                    <tr key={cita.id}>
-                      <td>
-                        {cita.pacienteNombre}
-                        <span className="dato-secundario">{cita.pacienteDni}</span>
-                      </td>
-                      <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
-                      <td>{cita.servicio ?? 'Consulta general'}</td>
-                      <td>
-                        <span className={`estado ${cita.estado.toLowerCase()}`}>
-                          {ETIQUETA_ESTADO[cita.estado]}
-                        </span>
-                      </td>
-                      <td>
-                        <button type="button" className="boton-secundario" onClick={() => abrirNota(cita)}>
-                          {cita.estado === 'ATENDIDA' ? 'Ver notas' : 'Nota clínica'}
-                        </button>
-                      </td>
+          <section className="agenda-bloque">
+            <h3 className="reserva-titulo">
+              <span>Mis citas asignadas</span>
+              <span className="ficha-contador">{mias.length}</span>
+            </h3>
+            {mias.length === 0 ? (
+              <p className="agenda-vacio">
+                {busqueda.trim()
+                  ? 'No hay citas asignadas que coincidan con la búsqueda.'
+                  : 'Aún no tienes citas asignadas.'}
+              </p>
+            ) : (
+              <div className="tabla-contenedor">
+                <table className="tabla">
+                  <thead>
+                    <tr>
+                      <th>Paciente</th>
+                      <th>Fecha</th>
+                      <th>Servicio</th>
+                      <th>Estado</th>
+                      <th>Acción</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+                  </thead>
+                  <tbody>
+                    {mias.map((cita) => (
+                      <tr key={cita.id}>
+                        <td>
+                          {cita.pacienteNombre}
+                          <span className="dato-secundario">{cita.pacienteDni}</span>
+                        </td>
+                        <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
+                        <td>{cita.servicio ?? 'Consulta general'}</td>
+                        <td>
+                          <span className={`estado ${cita.estado.toLowerCase()}`}>
+                            {ETIQUETA_ESTADO[cita.estado]}
+                          </span>
+                        </td>
+                        <td>
+                          <button type="button" className="boton-secundario" onClick={() => abrirNota(cita)}>
+                            {cita.estado === 'ATENDIDA' ? 'Ver notas' : 'Nota clínica'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
       )}
 
       {citaActiva && (
@@ -209,14 +252,24 @@ export function MiAgenda() {
               <button type="button" className="boton-secundario" onClick={() => setCitaActiva(null)}>
                 Cerrar
               </button>
-              <button type="button" onClick={guardarNota} disabled={procesando || !contenido.trim()}>
+              <button
+                type="button"
+                className="boton-primario"
+                onClick={guardarNota}
+                disabled={procesando || !contenido.trim()}
+              >
                 {procesando ? 'Guardando...' : 'Guardar nota y finalizar'}
               </button>
             </div>
           </div>
         </div>
       )}
-      <Paginador pagina={pagina} cantidad={agenda.length} onCambiar={setPagina}/>
+      <VerMas
+        hayMas={hayMas}
+        cargando={cargandoMas}
+        cantidadMostrada={agenda.length}
+        onVerMas={() => setPagina((p) => p + 1)}
+      />
     </section>
   );
 }

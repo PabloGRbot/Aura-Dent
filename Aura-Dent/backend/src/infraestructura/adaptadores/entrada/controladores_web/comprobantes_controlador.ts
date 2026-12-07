@@ -11,6 +11,8 @@ import {
 import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
 import { autorizar, SolicitudAutenticada } from '../middlewares/autenticacion_middleware';
 
+const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function aComprobanteDto(comprobante: Comprobante) {
   return {
     id: comprobante.id,
@@ -116,6 +118,10 @@ export function crearComprobantesControlador(
     '/comprobantes/:id',
     autorizar('Recepcion', 'Administrador'),
     async (req: Request, res: Response) => {
+      if (!ES_UUID.test(req.params.id)) {
+        res.status(404).json({ mensaje: 'Comprobante no encontrado' });
+        return;
+      }
       try {
         const comprobante = await obtener.obtener(req.params.id);
         res.json(aComprobanteDto(comprobante!));
@@ -129,6 +135,10 @@ export function crearComprobantesControlador(
     '/comprobantes/:id/anular',
     autorizar('Recepcion', 'Administrador'),
     async (req: Request, res: Response) => {
+      if (!ES_UUID.test(req.params.id)) {
+        res.status(404).json({ mensaje: 'Comprobante no encontrado' });
+        return;
+      }
       try {
         await anular.anular(req.params.id);
         res.status(204).send();

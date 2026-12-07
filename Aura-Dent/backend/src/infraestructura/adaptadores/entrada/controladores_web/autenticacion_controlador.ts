@@ -11,7 +11,13 @@ import {
   CrearUsuarioPuerto
 } from '../../../../dominio/puertos/entrada/gestion_usuarios_puerto';
 import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
+import { LimitadorIntentos, obtenerIpCliente } from '../../../../compartido/limitador_intentos';
+import { validarFechaNacimiento } from '../../../../compartido/validaciones_usuario';
 import { SolicitudAutenticada } from '../middlewares/autenticacion_middleware';
+
+const MAX_INTENTOS_LOGIN = 5;
+const VENTANA_LOGIN_MS = 15 * 60 * 1000;
+const BLOQUEO_LOGIN_MS = 5 * 60 * 1000;
 
 function aUsuarioDto(usuario: Usuario) {
   return {
@@ -22,7 +28,11 @@ function aUsuarioDto(usuario: Usuario) {
     dniCe: usuario.dniCe,
     fechaNacimiento: usuario.fechaNacimiento,
     alergias: usuario.alergias,
-    rol: usuario.rol
+    rol: usuario.rol,
+    telefono: usuario.telefono,
+    domicilio: usuario.domicilio,
+    ocupacion: usuario.ocupacion,
+    estadoCivil: usuario.estadoCivil
   };
 }
 
@@ -35,11 +45,34 @@ export function crearAutenticacionControlador(
   gestion?: GestionCitasPostgres
 ): Router {
   const router = Router();
+  const limitadorLogin = new LimitadorIntentos(MAX_INTENTOS_LOGIN, VENTANA_LOGIN_MS, BLOQUEO_LOGIN_MS);
+  const limitadorRegistro = new LimitadorIntentos(10, 15 * 60 * 1000, 15 * 60 * 1000);
 
   router.post('/autenticacion/registro', async (req: Request, res: Response) => {
+    const claveRegistro = `reg:${obtenerIpCliente(req)}`;
+    const bloqueoReg = limitadorRegistro.segundosRestantesBloqueo(claveRegistro);
+    if (bloqueoReg > 0) {
+      res.setHeader('Retry-After', String(bloqueoReg));
+      res.status(429).json({
+        mensaje: 'Demasiados registros desde esta conexión. Intenta nuevamente más tarde.'
+      });
+      return;
+    }
     try {
-      const { nombres, apellidos, email, password, dniCe, fechaNacimiento, alergias, aceptaTerminos } =
-        req.body;
+      const {
+        nombres,
+        apellidos,
+        email,
+        password,
+        dniCe,
+        fechaNacimiento,
+        alergias,
+        telefono,
+        domicilio,
+        ocupacion,
+        estadoCivil,
+        aceptaTerminos
+      } = req.body ?? {};
 
       if (aceptaTerminos !== true) {
         res.status(400).json({ mensaje: 'Debes aceptar los Términos y Condiciones.' });
@@ -53,12 +86,17 @@ export function crearAutenticacionControlador(
         email,
         password,
         dniCe,
-        fechaNacimiento: fechaNacimiento ? new Date(fechaNacimiento) : null,
+        fechaNacimiento: validarFechaNacimiento(fechaNacimiento),
         alergias: alergias || null,
-        rol: 'Paciente'
+        rol: 'Paciente',
+        telefono,
+        domicilio: domicilio ?? null,
+        ocupacion: ocupacion ?? null,
+        estadoCivil: estadoCivil ?? null
       });
 
-      const sesion = await login.login(email, password);
+      limitadorRegistro.registrar(claveRegistro);
+      const sesion = await login.login(String(email).trim().toLowerCase(), password);
       if(gestion) await gestion.aceptarPolitica(sesion.usuario.id,VERSION_POLITICA);
       res.status(201).json({ token: sesion.token, usuario: aUsuarioDto(sesion.usuario) });
     } catch (error) {
@@ -69,11 +107,46 @@ export function crearAutenticacionControlador(
   });
 
   router.post('/autenticacion/login', async (req: Request, res: Response) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!email || !password) {
+      res.status(400).json({ mensaje: 'Debes ingresar correo electrónico y contraseña.' });
+      return;
+    }
+
+    const ip = obtenerIpCliente(req);
+    const claveIp = `login:ip:${ip}`;
+    const claveCuenta = `login:cuenta:${email}`;
+    const bloqueo = Math.max(
+      limitadorLogin.segundosRestantesBloqueo(claveIp),
+      limitadorLogin.segundosRestantesBloqueo(claveCuenta)
+    );
+    if (bloqueo > 0) {
+      const minutos = Math.ceil(bloqueo / 60);
+      res.setHeader('Retry-After', String(bloqueo));
+      res.status(429).json({
+        mensaje: `Demasiados intentos fallidos. Espera ${minutos} minuto${minutos === 1 ? '' : 's'} antes de volver a intentarlo.`
+      });
+      return;
+    }
+
     try {
-      const { email, password } = req.body;
       const sesion = await login.login(email, password);
+      limitadorLogin.reiniciar(claveIp);
+      limitadorLogin.reiniciar(claveCuenta);
       res.json({ token: sesion.token, usuario: aUsuarioDto(sesion.usuario) });
     } catch (error) {
+      const segIp = limitadorLogin.registrar(claveIp);
+      const segCuenta = limitadorLogin.registrar(claveCuenta);
+      const bloqueoNuevo = Math.max(segIp, segCuenta);
+      if (bloqueoNuevo > 0) {
+        const minutos = Math.ceil(bloqueoNuevo / 60);
+        res.setHeader('Retry-After', String(bloqueoNuevo));
+        res.status(429).json({
+          mensaje: `Demasiados intentos fallidos. Espera ${minutos} minuto${minutos === 1 ? '' : 's'} antes de volver a intentarlo.`
+        });
+        return;
+      }
       res.status(401).json({ mensaje: (error as Error).message });
     }
   });
@@ -100,10 +173,12 @@ export function crearAutenticacionControlador(
         fechaNacimiento:
           req.body.fechaNacimiento === undefined
             ? undefined
-            : req.body.fechaNacimiento
-              ? new Date(req.body.fechaNacimiento)
-              : null,
-        alergias: req.body.alergias
+            : validarFechaNacimiento(req.body.fechaNacimiento),
+        alergias: req.body.alergias,
+        telefono: req.body.telefono,
+        domicilio: req.body.domicilio,
+        ocupacion: req.body.ocupacion,
+        estadoCivil: req.body.estadoCivil
       });
       res.json(aUsuarioDto(usuario));
     } catch (error) {

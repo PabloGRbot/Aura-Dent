@@ -1,5 +1,13 @@
 export type Rol = 'Paciente' | 'Recepcion' | 'Odontologo' | 'Administrador';
 
+export const ESTADOS_CIVILES = [
+  'Soltero/a',
+  'Casado/a',
+  'Conviviente',
+  'Divorciado/a',
+  'Viudo/a'
+] as const;
+
 export interface Usuario {
   id: string;
   nombres: string;
@@ -8,6 +16,10 @@ export interface Usuario {
   dniCe?: string;
   fechaNacimiento?: string | null;
   alergias?: string | null;
+  telefono?: string | null;
+  domicilio?: string | null;
+  ocupacion?: string | null;
+  estadoCivil?: string | null;
   rol: Rol;
 }
 
