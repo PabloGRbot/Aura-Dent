@@ -60,9 +60,9 @@ export function ChatIaWidget() {
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-20 right-5 z-50 flex flex-col items-end gap-3">
       {abierto && (
-        <div className="w-[340px] sm:w-[390px] max-h-[520px] bg-canvas rounded-card border border-deep-ink/15 shadow-widget flex flex-col overflow-hidden animate-aparecer-arriba">
+        <div className="w-[340px] sm:w-[390px] max-h-[480px] bg-canvas rounded-card border border-deep-ink/15 shadow-widget flex flex-col overflow-hidden animate-aparecer-arriba">
           <header className="bg-deep-ink text-white px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <LogoAuraDent tamano="sm" />
