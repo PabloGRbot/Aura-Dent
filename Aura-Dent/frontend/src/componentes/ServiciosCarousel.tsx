@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { CATALOGO_SERVICIOS } from '../catalogo_servicios';
-import { IlustracionServicio } from './ui/IlustracionServicio';
 
 const AUTO_MS = 4500;
 
@@ -95,10 +94,12 @@ export function ServiciosCarousel() {
             >
               <article className="h-full bg-soft-meadow rounded-card p-6 flex flex-col justify-between card-hover">
                 <div>
-                  <div className="w-full h-36 rounded-card-sm bg-canvas mb-5 p-3 flex items-center justify-center overflow-hidden">
-                    <IlustracionServicio
-                      categoria={servicio.categoria}
-                      nombre={servicio.nombre}
+                  <div className="w-full h-40 rounded-card-sm bg-canvas mb-5 overflow-hidden">
+                    <img
+                      src={servicio.imagen}
+                      alt={servicio.nombre}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
                     />
                   </div>
 
