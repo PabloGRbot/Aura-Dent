@@ -317,7 +317,7 @@ export function Registro() {
               type="checkbox"
               checked={aceptaTerminos}
               onChange={(e) => setAceptaTerminos(e.target.checked)}
-              className="w-4 h-4 accent-deep-ink"
+              className="w-4 h-4 accent-brand-ink dark:accent-hi-yellow"
             />
             <label htmlFor="acepta-terminos">He leído y acepto los</label>
             <button
@@ -332,7 +332,7 @@ export function Registro() {
           <PoliticaCitas onCargada={setVersionPolitica} />
 
           {error && (
-            <p className="bg-red-100 text-red-700 font-inter text-body-sm rounded-card-sm px-4 py-3">
+            <p className="bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-200 dark:border dark:border-red-500/35 font-inter text-body-sm rounded-card-sm px-4 py-3">
               {error}
             </p>
           )}

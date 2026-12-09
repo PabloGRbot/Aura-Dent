@@ -13,7 +13,7 @@ interface TarjetaProps {
 const claseVariante = {
   meadow: 'card',
   white:  'card-white',
-  yellow: 'bg-hi-yellow rounded-card p-6',
+  yellow: 'bg-hi-yellow text-brand-ink rounded-card p-6',
 };
 
 export function Tarjeta({

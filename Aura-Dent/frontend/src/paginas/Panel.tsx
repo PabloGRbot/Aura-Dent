@@ -170,7 +170,7 @@ function ResumenAdmin() {
   }, []);
 
   if (error) {
-    return <p className="font-inter text-body-sm text-red-600 mb-6">{error}</p>;
+    return <p className="font-inter text-body-sm text-red-600 dark:text-red-300 mb-6">{error}</p>;
   }
 
   return (
@@ -197,7 +197,7 @@ function ResumenOdontologo({ usuarioId: _usuarioId }: { usuarioId: string }) {
   }, []);
 
   if (error) {
-    return <p className="font-inter text-body-sm text-red-600 mb-6">{error}</p>;
+    return <p className="font-inter text-body-sm text-red-600 dark:text-red-300 mb-6">{error}</p>;
   }
 
   return (
@@ -265,7 +265,7 @@ function ResumenRecepcion() {
   }, []);
 
   if (error) {
-    return <p className="font-inter text-body-sm text-red-600 mb-6">{error}</p>;
+    return <p className="font-inter text-body-sm text-red-600 dark:text-red-300 mb-6">{error}</p>;
   }
 
   return (
@@ -316,7 +316,7 @@ export function Panel() {
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-canvas text-deep-ink group-hover:bg-hi-yellow transition-colors">
+                  <span className="inline-flex items-center justify-center w-11 h-11 rounded-full bg-canvas text-deep-ink group-hover:bg-hi-yellow group-hover:text-brand-ink transition-colors">
                     {iconoAccion(accion.titulo)}
                   </span>
                   <ArrowUpRight

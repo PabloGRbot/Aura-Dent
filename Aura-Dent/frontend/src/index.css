@@ -11,21 +11,50 @@
 /* ── Custom Properties (Ditto tokens) ── */
 @layer base {
   :root {
+    --rgb-deep-ink:    19 14 48;
+    --rgb-slate-text:  95 92 110;
+    --rgb-canvas:      249 251 242;
+    --rgb-soft-meadow: 239 242 229;
+    --rgb-surface:     255 255 255;
+    --rgb-dental-teal: 10 126 107;
+
     --color-deep-ink:    #130e30;
+    --color-brand-ink:   #130e30;
     --color-hi-yellow:   #ffe228;
     --color-moss-green:  #59e25d;
     --color-fuchsia:     #e261e5;
     --color-slate:       #5f5c6e;
     --color-canvas:      #f9fbf2;
     --color-soft-meadow: #eff2e5;
+    --color-surface:     #ffffff;
     --color-charcoal:    #222222;
     --color-dental-teal: #0a7e6b;
+    --border-control:    #000000;
+    color-scheme: light;
 
     --radius-pill: 1440px;
     --radius-card: 24px;
 
     --font-hedvig: "Hedvig Letters Serif", "DM Serif Display", Georgia, serif;
     --font-inter:  Inter, system-ui, sans-serif;
+  }
+
+  html.dark {
+    --rgb-deep-ink:    244 243 238;
+    --rgb-slate-text:  186 182 204;
+    --rgb-canvas:      14 12 26;
+    --rgb-soft-meadow: 23 20 41;
+    --rgb-surface:     32 28 56;
+    --rgb-dental-teal: 45 212 191;
+
+    --color-deep-ink:    #f4f3ee;
+    --color-slate:       #bab6cc;
+    --color-canvas:      #0e0c1a;
+    --color-soft-meadow: #171429;
+    --color-surface:     #201c38;
+    --color-dental-teal: #2dd4bf;
+    --border-control:    rgba(244, 243, 238, 0.25);
+    color-scheme: dark;
   }
 
   *, *::before, *::after {
@@ -40,7 +69,7 @@
   }
 
   body {
-    @apply bg-canvas text-deep-ink font-inter antialiased;
+    @apply bg-canvas text-deep-ink font-inter antialiased transition-colors duration-200;
     font-feature-settings: "ss01" on, "cv11" on;
     min-height: 100dvh;
   }
@@ -86,7 +115,7 @@
   .boton-primario,
   .boton-confirmar,
   .boton-pagar {
-    @apply inline-flex items-center justify-center gap-2 bg-hi-yellow text-deep-ink font-inter font-medium text-body-sm
+    @apply inline-flex items-center justify-center gap-2 bg-hi-yellow text-brand-ink font-inter font-medium text-body-sm
            rounded-pill px-5 py-2.5 transition-all duration-200 select-none whitespace-nowrap border-0;
     &:hover:not(:disabled)  { filter: brightness(0.93); }
     &:active:not(:disabled) { transform: scale(0.97); }
@@ -95,7 +124,7 @@
 
   .btn-secondary,
   .boton-secundario {
-    @apply inline-flex items-center justify-center gap-2 bg-deep-ink text-white font-inter font-medium text-body-sm
+    @apply inline-flex items-center justify-center gap-2 bg-brand-ink text-white dark:bg-[#2a244a] dark:ring-1 dark:ring-inset dark:ring-white/15 font-inter font-medium text-body-sm
            rounded-pill px-5 py-2.5 transition-all duration-200 select-none whitespace-nowrap border-0;
     &:hover:not(:disabled)  { filter: brightness(1.18); }
     &:active:not(:disabled) { transform: scale(0.97); }
@@ -146,7 +175,7 @@
   }
 
   .tarjeta-dato {
-    @apply bg-white rounded-card p-5 border border-deep-ink/10 shadow-sm;
+    @apply bg-surface rounded-card p-5 border border-deep-ink/10 shadow-sm;
   }
 
   .tarjeta-dato h3 {
@@ -158,7 +187,7 @@
   }
 
   .card-white {
-    @apply bg-white rounded-card p-6 border border-soft-meadow;
+    @apply bg-surface rounded-card p-6 border border-soft-meadow dark:border-deep-ink/10;
   }
 
   .card-hover {
@@ -168,7 +197,7 @@
 
   /* Inputs */
   .input-pill {
-    @apply w-full bg-white border border-black rounded-pill px-5 py-3 font-inter text-body
+    @apply w-full bg-surface border border-brand-ink dark:border-white/25 rounded-pill px-5 py-3 font-inter text-body
            text-deep-ink placeholder:text-slate-text transition-all duration-200;
     &:focus {
       outline: none;
@@ -182,7 +211,7 @@
   }
 
   .input-error {
-    @apply text-red-600 text-caption mt-1;
+    @apply text-red-600 dark:text-red-400 text-caption mt-1;
   }
 
   /* Badges */
@@ -192,11 +221,11 @@
   }
 
   .badge-yellow {
-    @apply badge bg-hi-yellow text-deep-ink;
+    @apply badge bg-hi-yellow text-brand-ink;
   }
 
   .badge-teal {
-    @apply badge bg-dental-teal text-white;
+    @apply badge bg-[#0a7e6b] text-white dark:bg-dental-teal/20 dark:text-dental-teal dark:border dark:border-dental-teal/35;
   }
 
   .badge-slate {
@@ -204,7 +233,7 @@
   }
 
   .badge-red {
-    @apply badge bg-red-100 text-red-700;
+    @apply badge bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-200 dark:border dark:border-red-500/35;
   }
 
   .badge-odontologo {
@@ -214,20 +243,20 @@
     @apply bg-canvas text-slate-text border-deep-ink/10;
   }
   .badge-rol {
-    @apply badge bg-deep-ink text-hi-yellow;
+    @apply badge bg-brand-ink text-hi-yellow dark:bg-[#2a244a] dark:border dark:border-hi-yellow/35;
   }
   .badge-pago {
-    @apply badge bg-white text-deep-ink border border-deep-ink/15 font-semibold;
+    @apply badge bg-surface text-deep-ink border border-deep-ink/15 font-semibold;
   }
   .badge-pago.aprobado {
     @apply bg-dental-teal/15 text-dental-teal border-dental-teal/25;
   }
   .badge-pago.pendiente {
-    @apply bg-hi-yellow text-deep-ink border-deep-ink/15;
+    @apply bg-hi-yellow text-brand-ink border-brand-ink/15;
   }
   .badge-pago.rechazado,
   .badge-pago.anulado {
-    @apply bg-red-100 text-red-700 border-red-200;
+    @apply bg-red-100 text-red-700 border-red-200 dark:bg-red-950/70 dark:text-red-200 dark:border-red-500/35;
   }
   .capitalizar {
     @apply capitalize;
@@ -260,10 +289,10 @@
   }
   .error,
   .error-bloque {
-    @apply bg-red-100 text-red-700 font-inter text-body-sm rounded-card-sm px-4 py-3 my-3;
+    @apply bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-200 dark:border dark:border-red-500/35 font-inter text-body-sm rounded-card-sm px-4 py-3 my-3;
   }
   .exito {
-    @apply bg-moss-green/25 text-deep-ink font-inter text-body-sm rounded-card-sm px-4 py-3 my-3 font-medium;
+    @apply bg-moss-green/25 text-deep-ink dark:bg-moss-green/20 dark:text-green-200 dark:border dark:border-moss-green/35 font-inter text-body-sm rounded-card-sm px-4 py-3 my-3 font-medium;
   }
   .aviso,
   .estado-vacio {
@@ -286,7 +315,7 @@
     @apply flex items-center gap-3 mb-4;
   }
   .form-seccion-numero {
-    @apply inline-flex items-center justify-center w-7 h-7 rounded-full bg-hi-yellow text-deep-ink font-inter font-bold text-body-sm;
+    @apply inline-flex items-center justify-center w-7 h-7 rounded-full bg-hi-yellow text-brand-ink font-inter font-bold text-body-sm;
   }
   .form-config {
     @apply bg-soft-meadow rounded-card p-6 flex flex-col gap-5 max-w-3xl border border-deep-ink/10;
@@ -303,7 +332,7 @@
     @apply border-red-500;
   }
   .marca-requerido {
-    @apply text-red-600 font-semibold;
+    @apply text-red-600 dark:text-red-400 font-semibold;
   }
   .form-config label,
   .campo-busqueda,
@@ -321,7 +350,7 @@
   .modal-form input,
   .modal-form select,
   .modal-form textarea {
-    @apply w-full bg-white border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink
+    @apply w-full bg-surface border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink placeholder:text-slate-text
            transition-all duration-200 focus:outline-none focus:border-deep-ink;
     &:focus {
       box-shadow: 0 0 0 3px rgba(255, 226, 40, 0.35);
@@ -380,7 +409,7 @@
     @apply flex flex-wrap items-center gap-2 sm:justify-end shrink-0;
   }
   .estado {
-    @apply badge bg-white text-deep-ink border border-deep-ink/15 font-semibold;
+    @apply badge bg-surface text-deep-ink border border-deep-ink/15 font-semibold;
   }
   .estado.confirmada,
   .estado.emitido {
@@ -388,21 +417,21 @@
   }
   .estado.pendiente_pago,
   .estado.temporal {
-    @apply bg-hi-yellow text-deep-ink border-deep-ink/15;
+    @apply bg-hi-yellow text-brand-ink border-brand-ink/15;
   }
   .estado.atendida {
-    @apply bg-moss-green/25 text-deep-ink border-moss-green/40;
+    @apply bg-moss-green/25 text-deep-ink border-moss-green/40 dark:bg-moss-green/20 dark:text-green-200 dark:border-moss-green/35;
   }
   .estado.cancelada,
   .estado.anulado,
   .estado.no_asistio {
-    @apply bg-red-100 text-red-700 border-red-200;
+    @apply bg-red-100 text-red-700 border-red-200 dark:bg-red-950/70 dark:text-red-200 dark:border-red-500/35;
   }
   .estado.vencida {
     @apply bg-slate-text/15 text-slate-text border-slate-text/20;
   }
   .aviso-sin-horarios {
-    @apply bg-amber-50 text-amber-900 border border-amber-200 rounded-card-sm px-3.5 py-2.5 font-inter text-body-sm my-2;
+    @apply bg-amber-50 text-amber-900 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-500/35 rounded-card-sm px-3.5 py-2.5 font-inter text-body-sm my-2;
   }
   .panel > h1 {
     @apply font-hedvig text-heading font-bold text-deep-ink mb-1;
@@ -421,14 +450,14 @@
     @apply w-full flex flex-col gap-3 mt-2;
   }
   .edicion-nota textarea {
-    @apply w-full bg-white border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink
+    @apply w-full bg-surface border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink
            focus:outline-none focus:border-deep-ink;
   }
   .celda-paciente {
     @apply flex items-center gap-3;
   }
   .avatar-paciente {
-    @apply inline-flex items-center justify-center w-9 h-9 rounded-full bg-deep-ink text-hi-yellow font-inter font-semibold text-caption shrink-0;
+    @apply inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-ink text-hi-yellow dark:bg-[#2a244a] dark:border dark:border-hi-yellow/35 font-inter font-semibold text-caption shrink-0;
   }
   .celda-paciente-info {
     @apply flex flex-col;
@@ -442,7 +471,7 @@
   /* Modales */
   .modal-fondo,
   .modal-pago-fondo {
-    @apply fixed inset-0 z-50 bg-deep-ink/45 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in;
+    @apply fixed inset-0 z-50 bg-brand-ink/45 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in;
   }
   .modal,
   .modal-pago,
@@ -457,7 +486,7 @@
     @apply flex flex-wrap items-center justify-end gap-3 mt-6;
   }
   .modal-cerrar {
-    @apply w-8 h-8 rounded-full bg-soft-meadow text-deep-ink flex items-center justify-center border-0 hover:bg-hi-yellow transition-colors;
+    @apply w-8 h-8 rounded-full bg-soft-meadow text-deep-ink flex items-center justify-center border-0 hover:bg-hi-yellow hover:text-brand-ink transition-colors;
   }
   .modal-exito {
     @apply flex flex-col items-center text-center gap-3 py-4;
@@ -472,7 +501,7 @@
     @apply font-inter text-body-sm text-slate-text;
   }
   .credencial code {
-    @apply font-mono font-bold text-subheading text-deep-ink bg-white px-3 py-1 rounded-pill border border-deep-ink/15;
+    @apply font-mono font-bold text-subheading text-deep-ink bg-surface px-3 py-1 rounded-pill border border-deep-ink/15;
   }
   .aviso {
     @apply font-inter text-body-sm text-slate-text bg-soft-meadow/70 rounded-card-sm px-4 py-3;
@@ -484,7 +513,7 @@
     @apply bg-soft-meadow px-6 py-5 border-b border-deep-ink/10 flex items-start gap-4 relative;
   }
   .modal-paciente-icono {
-    @apply w-10 h-10 rounded-full bg-hi-yellow text-deep-ink font-bold text-subheading flex items-center justify-center shrink-0;
+    @apply w-10 h-10 rounded-full bg-hi-yellow text-brand-ink font-bold text-subheading flex items-center justify-center shrink-0;
   }
   .modal-paciente-eyebrow {
     @apply block font-inter text-caption font-bold uppercase tracking-wider text-dental-teal mb-0.5;
@@ -520,10 +549,10 @@
     @apply grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2;
   }
   .opcion-paciente {
-    @apply flex items-start gap-3 bg-white rounded-card-sm p-3.5 border border-deep-ink/15 cursor-pointer transition-all hover:border-deep-ink/40;
+    @apply flex items-start gap-3 bg-surface rounded-card-sm p-3.5 border border-deep-ink/15 cursor-pointer transition-all hover:border-deep-ink/40;
   }
   .opcion-paciente.activa {
-    @apply bg-hi-yellow/25 border-deep-ink;
+    @apply bg-hi-yellow/25 dark:bg-hi-yellow/15 border-deep-ink dark:border-hi-yellow;
   }
   .opcion-paciente-texto {
     @apply flex flex-col gap-0.5 font-inter text-body-sm text-slate-text;
@@ -550,7 +579,7 @@
     @apply text-center;
   }
   .aura-confirmacion-icono {
-    @apply w-12 h-12 rounded-full bg-hi-yellow text-deep-ink font-bold text-heading-sm flex items-center justify-center mx-auto mb-3;
+    @apply w-12 h-12 rounded-full bg-hi-yellow text-brand-ink font-bold text-heading-sm flex items-center justify-center mx-auto mb-3;
   }
   .qr-simulado {
     @apply bg-white rounded-card-sm p-4 border border-deep-ink/15 grid w-48 h-48 mx-auto my-3;
@@ -559,7 +588,7 @@
     @apply w-full h-full bg-white;
   }
   .qr-celda.on {
-    @apply bg-deep-ink;
+    @apply bg-brand-ink;
   }
 
   /* Reportes y gráficos */
@@ -579,7 +608,7 @@
     }
   }
   .reporte-tab.activo {
-    @apply bg-white text-deep-ink shadow-sm font-semibold;
+    @apply bg-surface text-deep-ink shadow-sm font-semibold;
   }
   .grafico {
     @apply flex items-end gap-3 h-48 pt-6 overflow-x-auto;
@@ -605,7 +634,7 @@
     @apply relative bg-soft-meadow rounded-card p-5;
   }
   .linea-tiempo-punto {
-    @apply absolute -left-[23px] top-6 w-3 h-3 rounded-full bg-deep-ink border-2 border-hi-yellow;
+    @apply absolute -left-[23px] top-6 w-3 h-3 rounded-full bg-brand-ink dark:bg-hi-yellow border-2 border-hi-yellow dark:border-canvas;
   }
   .linea-tiempo-encabezado {
     @apply flex items-center justify-between gap-2 mb-2;
@@ -628,7 +657,7 @@
     @apply bg-canvas rounded-card p-4 border border-deep-ink/15 shadow-widget mt-2;
   }
   .aura-fecha-boton {
-    @apply w-full bg-white border border-black rounded-pill px-5 py-3 font-inter text-body text-deep-ink text-left;
+    @apply w-full bg-surface border border-brand-ink dark:border-white/25 rounded-pill px-5 py-3 font-inter text-body text-deep-ink text-left;
   }
   .aura-fecha-dias {
     @apply grid grid-cols-7 gap-1 mt-2;
@@ -652,13 +681,13 @@
     @apply flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-deep-ink/10;
   }
   .buscador-pagos-lista {
-    @apply mt-2 max-h-52 overflow-y-auto rounded-card-sm border border-deep-ink/15 bg-white divide-y divide-deep-ink/10;
+    @apply mt-2 max-h-52 overflow-y-auto rounded-card-sm border border-deep-ink/15 bg-surface divide-y divide-deep-ink/10;
   }
   .buscador-pagos-item {
     @apply w-full text-left px-3 py-2.5 flex flex-col gap-0.5 hover:bg-soft-meadow/70 transition-colors cursor-pointer border-0 bg-transparent;
   }
   .buscador-pagos-item.activo {
-    @apply bg-hi-yellow/25;
+    @apply bg-hi-yellow/25 dark:bg-hi-yellow/15;
   }
   .pago-seleccionado-card {
     @apply mt-2 p-3 rounded-card-sm border border-deep-ink/20 bg-soft-meadow flex items-center justify-between gap-3;
@@ -693,7 +722,7 @@
     @apply inline-flex items-center rounded-pill bg-soft-meadow text-deep-ink font-inter text-caption font-medium px-3 py-1 border border-deep-ink/10;
   }
   .ficha-chip.alerta {
-    @apply bg-red-100 text-red-800 border-red-200;
+    @apply bg-red-100 text-red-800 border-red-200 dark:bg-red-950/70 dark:text-red-200 dark:border-red-500/35;
   }
   .ficha-pestanas {
     @apply inline-flex flex-wrap items-center gap-1 bg-soft-meadow rounded-card p-1.5 mb-6 border border-deep-ink/10;
@@ -702,13 +731,22 @@
     @apply inline-flex items-center gap-2 font-inter text-body-sm font-medium text-slate-text rounded-pill px-4 py-2 bg-transparent border-0 cursor-pointer transition-all;
   }
   .ficha-pestana.activa {
-    @apply bg-white text-deep-ink shadow-sm font-semibold;
+    @apply bg-surface text-deep-ink shadow-sm font-semibold;
   }
   .ficha-contador {
     @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-deep-ink/10 text-deep-ink text-caption font-semibold;
   }
   .ficha-tarjeta {
-    @apply bg-white rounded-card p-6 border border-deep-ink/10 shadow-sm;
+    @apply bg-surface rounded-card p-6 border border-deep-ink/10 shadow-sm;
+  }
+  .ficha-tarjeta input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .ficha-tarjeta textarea,
+  .devoluciones .cita input {
+    @apply bg-surface border border-deep-ink/25 rounded-card-sm px-3.5 py-2 font-inter text-body-sm text-deep-ink placeholder:text-slate-text
+           transition-all duration-200 focus:outline-none focus:border-deep-ink;
+    &:focus {
+      box-shadow: 0 0 0 3px rgba(255, 226, 40, 0.35);
+    }
   }
   .ficha-tarjeta-cabecera {
     @apply flex flex-wrap items-start justify-between gap-3 mb-5;
@@ -738,7 +776,7 @@
     @apply font-inter text-body-sm font-medium text-slate-text rounded-pill px-4 py-1.5 bg-transparent border-0 cursor-pointer transition-all;
   }
   .odontograma-tab.activo {
-    @apply bg-white text-deep-ink shadow-sm font-semibold;
+    @apply bg-surface text-deep-ink shadow-sm font-semibold;
   }
   .odontograma-grilla {
     @apply flex flex-col gap-4 py-3 overflow-x-auto;
@@ -750,13 +788,13 @@
     @apply flex flex-col items-center gap-1 p-1.5 rounded-card-sm bg-transparent border border-transparent hover:bg-soft-meadow/70 cursor-pointer transition-all;
   }
   .odontograma-pieza.seleccionada {
-    @apply bg-hi-yellow/35 border-deep-ink;
+    @apply bg-hi-yellow/35 dark:bg-hi-yellow/20 border-deep-ink dark:border-hi-yellow;
   }
   .odontograma-pieza.con-hallazgo .odontograma-diente {
     @apply border-dental-teal bg-dental-teal/15;
   }
   .odontograma-diente {
-    @apply w-7 h-8 rounded-lg border-2 border-deep-ink/25 bg-white flex items-center justify-center;
+    @apply w-7 h-8 rounded-lg border-2 border-deep-ink/25 bg-surface flex items-center justify-center;
   }
   .odontograma-diente-centro {
     @apply w-3 h-3 rounded-full border border-deep-ink/20;

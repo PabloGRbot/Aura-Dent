@@ -50,9 +50,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: #ffffff;
+  background: var(--color-surface, #ffffff);
   color: var(--color-deep-ink, #130e30);
-  border: 1px solid #000000;
+  border: 1px solid var(--border-control, #000000);
   border-radius: 1440px;
   padding: 11px 18px;
   font-family: var(--font-inter, Inter, sans-serif);
@@ -93,6 +93,10 @@
   animation: aparecerArriba 0.25s ease-out both;
 }
 
+html.dark .mensaje-campo {
+  color: #f87171;
+}
+
 /* Diálogo flotante de Calendario / Hora / Selector */
 dialog.aura-fecha-dialogo,
 dialog.aura-selector-dialogo {
@@ -103,7 +107,7 @@ dialog.aura-selector-dialogo {
   max-width: calc(100vw - 24px);
   background: var(--color-canvas, #f9fbf2);
   color: var(--color-deep-ink, #130e30);
-  border: 1px solid rgba(19, 14, 48, 0.14);
+  border: 1px solid rgb(var(--rgb-deep-ink, 19 14 48) / 0.14);
   border-radius: 24px;
   box-shadow: 0 12px 40px rgba(19, 14, 48, 0.18);
   animation: aparecerArriba 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -115,6 +119,11 @@ dialog.aura-selector-dialogo::backdrop {
   background: rgba(19, 14, 48, 0.22);
   backdrop-filter: blur(2px);
   animation: fadeIn 0.2s ease-out both;
+}
+
+html.dark dialog.aura-fecha-dialogo::backdrop,
+html.dark dialog.aura-selector-dialogo::backdrop {
+  background: rgba(4, 3, 12, 0.6);
 }
 
 /* Cabecera del calendario */
@@ -150,6 +159,7 @@ dialog.aura-selector-dialogo::backdrop {
 
 .aura-fecha-cabecera button:hover:not(:disabled) {
   background: var(--color-hi-yellow, #ffe228);
+  color: var(--color-brand-ink, #130e30);
   transform: scale(1.05);
 }
 
@@ -173,8 +183,8 @@ dialog.aura-selector-dialogo::backdrop {
 
 .aura-fecha-navegacion input[type='number'] {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #000000;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--border-control, #000000);
   border-radius: 1440px;
   padding: 8px 12px;
   font-size: 13px;
@@ -224,14 +234,14 @@ dialog.aura-selector-dialogo::backdrop {
 
 .aura-fecha-dias button:hover:not(:disabled) {
   background: var(--color-soft-meadow, #eff2e5);
-  border-color: rgba(19, 14, 48, 0.25);
+  border-color: rgb(var(--rgb-deep-ink, 19 14 48) / 0.25);
   transform: scale(1.06);
 }
 
 .aura-fecha-dias button.aura-seleccionado {
   background: var(--color-hi-yellow, #ffe228);
-  color: var(--color-deep-ink, #130e30);
-  border-color: var(--color-deep-ink, #130e30);
+  color: var(--color-brand-ink, #130e30);
+  border-color: var(--color-brand-ink, #130e30);
   font-weight: 700;
 }
 
@@ -254,7 +264,7 @@ dialog.aura-selector-dialogo::backdrop {
   gap: 8px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(19, 14, 48, 0.1);
+  border-top: 1px solid rgb(var(--rgb-deep-ink, 19 14 48) / 0.1);
 }
 
 .aura-fecha-pie small {
@@ -270,11 +280,12 @@ dialog.aura-selector-dialogo::backdrop {
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 600;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .aura-fecha-pie button:hover {
   background: var(--color-hi-yellow, #ffe228);
+  color: var(--color-brand-ink, #130e30);
 }
 
 /* Selector desplegable */
@@ -292,8 +303,8 @@ dialog.aura-selector-dialogo:not([open]) {
 
 dialog.aura-selector-dialogo input[type='search'] {
   width: 100%;
-  background: #ffffff;
-  border: 1px solid #000000;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--border-control, #000000);
   border-radius: 1440px;
   padding: 9px 14px;
   font-size: 13px;
@@ -338,6 +349,7 @@ dialog.aura-selector-dialogo input[type='search']:focus {
 
 .aura-selector-lista button[role='option'][aria-selected='true'] {
   background: var(--color-hi-yellow, #ffe228);
+  color: var(--color-brand-ink, #130e30);
   font-weight: 600;
 }
 
@@ -357,11 +369,12 @@ dialog.aura-selector-dialogo input[type='search']:focus {
   padding: 6px 14px;
   font-size: 12px;
   font-weight: 600;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .aura-selector-cerrar:hover {
   background: var(--color-hi-yellow, #ffe228);
+  color: var(--color-brand-ink, #130e30);
 }
 
 /* Selector de hora */
@@ -414,6 +427,7 @@ dialog.aura-hora-dialogo strong {
 
 .aura-hora-columnas [role='group'] button[aria-pressed='true'] {
   background: var(--color-hi-yellow, #ffe228);
+  color: var(--color-brand-ink, #130e30);
   font-weight: 700;
 }
 
@@ -429,7 +443,7 @@ dialog.aura-gestion-dialogo {
   overflow-y: auto;
   background: var(--color-canvas, #f9fbf2);
   color: var(--color-deep-ink, #130e30);
-  border: 1px solid rgba(19, 14, 48, 0.12);
+  border: 1px solid rgb(var(--rgb-deep-ink, 19 14 48) / 0.12);
   border-radius: 24px;
   padding: 24px;
   box-shadow: 0 12px 44px rgba(19, 14, 48, 0.22);
@@ -443,6 +457,10 @@ dialog.aura-gestion-dialogo:not([open]) {
 dialog.aura-gestion-dialogo::backdrop {
   background: rgba(19, 14, 48, 0.45);
   backdrop-filter: blur(3px);
+}
+
+html.dark dialog.aura-gestion-dialogo::backdrop {
+  background: rgba(4, 3, 12, 0.7);
 }
 
 dialog.aura-gestion-dialogo h3 {
@@ -471,8 +489,9 @@ dialog.aura-gestion-dialogo label {
 dialog.aura-gestion-dialogo textarea {
   width: 100%;
   min-height: 84px;
-  background: #ffffff;
-  border: 1px solid #000000;
+  background: var(--color-surface, #ffffff);
+  color: var(--color-deep-ink, #130e30);
+  border: 1px solid var(--border-control, #000000);
   border-radius: 16px;
   padding: 10px 14px;
   font-size: 14px;

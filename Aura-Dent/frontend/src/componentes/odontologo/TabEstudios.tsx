@@ -271,7 +271,7 @@ export function TabEstudios({
               <img
                 src={vistaPrevia.archivoContenido}
                 alt={vistaPrevia.titulo}
-                className="w-full max-h-[65vh] object-contain rounded-card-sm bg-white"
+                className="w-full max-h-[65vh] object-contain rounded-card-sm bg-surface"
               />
             ) : vistaPrevia.archivoMime === 'application/pdf' ? (
               <iframe

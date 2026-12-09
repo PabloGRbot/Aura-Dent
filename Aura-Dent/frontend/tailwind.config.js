@@ -1,18 +1,21 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        'deep-ink':     '#130e30',
+        'deep-ink':     'rgb(var(--rgb-deep-ink) / <alpha-value>)',
+        'brand-ink':    '#130e30',
         'hi-yellow':    '#ffe228',
         'moss-green':   '#59e25d',
         'fuchsia-blob': '#e261e5',
-        'slate-text':   '#5f5c6e',
-        'canvas':       '#f9fbf2',
-        'soft-meadow':  '#eff2e5',
+        'slate-text':   'rgb(var(--rgb-slate-text) / <alpha-value>)',
+        'canvas':       'rgb(var(--rgb-canvas) / <alpha-value>)',
+        'soft-meadow':  'rgb(var(--rgb-soft-meadow) / <alpha-value>)',
+        'surface':      'rgb(var(--rgb-surface) / <alpha-value>)',
         'charcoal':     '#222222',
-        'dental-teal':  '#0a7e6b',
+        'dental-teal':  'rgb(var(--rgb-dental-teal) / <alpha-value>)',
       },
       fontFamily: {
         hedvig: ['"Hedvig Letters Serif"', '"DM Serif Display"', 'Georgia', 'serif'],

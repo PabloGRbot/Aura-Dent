@@ -10,7 +10,7 @@ export function BlobDecorativo({ className = '' }: BlobDecorativoProps) {
     >
       {/* Blob 1 — moss green */}
       <svg
-        className="blob-1 absolute -top-20 -right-20 w-80 h-80 opacity-60"
+        className="blob-1 absolute -top-20 -right-20 w-80 h-80 opacity-60 dark:opacity-25"
         viewBox="0 0 400 400"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -21,7 +21,7 @@ export function BlobDecorativo({ className = '' }: BlobDecorativoProps) {
       </svg>
       {/* Blob 2 — fuchsia */}
       <svg
-        className="blob-2 absolute -bottom-16 -left-16 w-72 h-72 opacity-50"
+        className="blob-2 absolute -bottom-16 -left-16 w-72 h-72 opacity-50 dark:opacity-20"
         viewBox="0 0 400 400"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -32,7 +32,7 @@ export function BlobDecorativo({ className = '' }: BlobDecorativoProps) {
       </svg>
       {/* Blob 3 — hi-yellow */}
       <svg
-        className="blob-3 absolute top-1/2 left-1/3 w-56 h-56 opacity-30"
+        className="blob-3 absolute top-1/2 left-1/3 w-56 h-56 opacity-30 dark:opacity-15"
         viewBox="0 0 400 400"
         xmlns="http://www.w3.org/2000/svg"
       >

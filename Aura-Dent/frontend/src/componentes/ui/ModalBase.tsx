@@ -20,11 +20,11 @@ export function ModalBase({ abierto, onCerrar, titulo, children, ancho = 'max-w-
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-deep-ink/40 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-brand-ink/40 dark:bg-black/70 backdrop-blur-sm animate-fade-in"
         onClick={onCerrar}
       />
       {/* Panel */}
-      <div className={`relative w-full ${ancho} bg-canvas rounded-card p-6 shadow-widget animate-aparecer-arriba`}>
+      <div className={`relative w-full ${ancho} bg-canvas rounded-card p-6 border border-deep-ink/10 shadow-widget animate-aparecer-arriba`}>
         {titulo && (
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-hedvig text-heading-sm font-bold text-deep-ink">{titulo}</h2>

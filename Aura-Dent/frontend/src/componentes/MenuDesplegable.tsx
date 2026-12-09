@@ -46,7 +46,7 @@ export function MenuDesplegable({
               className={({ isActive }) =>
                 `font-inter text-body-sm rounded-pill px-4 py-2 transition-all duration-200 ${
                   isActive
-                    ? 'text-deep-ink bg-hi-yellow font-medium'
+                    ? 'text-brand-ink bg-hi-yellow font-medium'
                     : 'text-white/70 hover:text-white hover:bg-white/10'
                 }`
               }

@@ -88,7 +88,7 @@ export function Login() {
           </div>
 
           {error && (
-            <p className="bg-red-100 text-red-700 font-inter text-body-sm rounded-card-sm px-4 py-3">
+            <p className="bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-200 dark:border dark:border-red-500/35 font-inter text-body-sm rounded-card-sm px-4 py-3">
               {error}
             </p>
           )}

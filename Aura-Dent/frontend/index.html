@@ -11,6 +11,13 @@
       rel="stylesheet"
     />
     <title>Aura-Dent</title>
+    <script>
+      try {
+        if (localStorage.getItem('auradent_tema') === 'oscuro') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (_) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

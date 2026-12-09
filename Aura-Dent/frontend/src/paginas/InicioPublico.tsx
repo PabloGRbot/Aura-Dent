@@ -3,6 +3,7 @@ import { Calendar, Mail, MapPin, Moon, Phone, Sun } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { obtenerConfiguracion } from '../api/configuracion';
 import { ChatIaWidget } from '../componentes/ChatIaWidget';
+import { InterruptorTema } from '../componentes/InterruptorTema';
 import { LogoAuraDent } from '../componentes/LogoAuraDent';
 import { ServiciosCarousel } from '../componentes/ServiciosCarousel';
 import { BlobDecorativo } from '../componentes/ui/BlobDecorativo';
@@ -48,10 +49,10 @@ export function InicioPublico() {
   return (
     <div className="min-h-screen bg-canvas text-deep-ink">
       {/* Navbar estilo Ditto */}
-      <header className="sticky top-0 z-40 bg-soft-meadow/95 backdrop-blur-md border-b border-deep-ink/10">
-        <div className="max-w-page mx-auto px-6 h-20 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2.5 font-hedvig text-heading-sm font-bold text-deep-ink">
-            <LogoAuraDent />
+      <header className="sticky top-0 z-40 bg-soft-meadow/95 backdrop-blur-md border-b border-deep-ink/10 transition-colors duration-200">
+        <div className="max-w-page mx-auto px-3 sm:px-6 h-20 flex items-center justify-between gap-2 sm:gap-4">
+          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 font-hedvig text-lg sm:text-heading-sm font-bold text-deep-ink shrink-0">
+            <LogoAuraDent className="max-sm:w-8 max-sm:h-8" />
             <span>Aura-Dent</span>
           </Link>
 
@@ -61,15 +62,16 @@ export function InicioPublico() {
             <a href="#contacto" className="hover:text-dental-teal transition-colors">Contacto</a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {!usuario && (
               <Link to="/registro" className="hidden sm:inline-flex btn-secondary btn-sm">
                 Crear cuenta
               </Link>
             )}
-            <Link className="btn-primary btn-sm" to={destinoPanel}>
+            <Link className="btn-primary btn-sm max-sm:px-3.5 max-sm:text-xs" to={destinoPanel}>
               {textoBoton}
             </Link>
+            <InterruptorTema />
           </div>
         </div>
       </header>
@@ -105,7 +107,7 @@ export function InicioPublico() {
           </div>
 
           <div className="lg:col-span-5 animate-aparecer-arriba delay-200">
-            <div className="bg-white rounded-card p-8 border border-deep-ink/10">
+            <div className="bg-surface rounded-card p-8 border border-deep-ink/10">
               <span className="eyebrow block mb-2">Atención de hoy</span>
               <h2 className="font-hedvig text-heading font-bold text-deep-ink mb-1">{etiquetaDia}</h2>
               <p className="font-hedvig text-heading-sm text-dental-teal font-bold mb-6">
@@ -168,13 +170,13 @@ export function InicioPublico() {
                     <li
                       key={item.dia}
                       className={`rounded-card-sm p-4 flex items-center justify-between gap-4 ${
-                        cerrado ? 'bg-canvas/70 text-slate-text' : 'bg-canvas text-deep-ink'
+                        cerrado ? 'bg-canvas/70 text-deep-ink/75' : 'bg-canvas text-deep-ink'
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <span
                           className={`w-9 h-9 rounded-full flex items-center justify-center ${
-                            cerrado ? 'bg-soft-meadow text-slate-text' : 'bg-hi-yellow text-deep-ink'
+                            cerrado ? 'bg-soft-meadow text-slate-text' : 'bg-hi-yellow text-brand-ink'
                           }`}
                         >
                           {cerrado ? <Moon size={16} /> : <Sun size={16} />}

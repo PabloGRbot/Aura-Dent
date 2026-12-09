@@ -63,7 +63,7 @@ export function ChatIaWidget() {
     <div className="fixed bottom-24 right-5 z-[9999] flex flex-col items-end gap-3">
       {abierto && (
         <div className="w-[340px] sm:w-[390px] max-h-[480px] bg-canvas rounded-card border border-deep-ink/15 shadow-widget flex flex-col overflow-hidden animate-aparecer-arriba">
-          <header className="bg-deep-ink text-white px-5 py-4 flex items-center justify-between">
+          <header className="bg-brand-ink dark:bg-[#1e1938] dark:border-b dark:border-white/10 text-white px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <LogoAuraDent tamano="sm" />
               <div>
@@ -92,7 +92,7 @@ export function ChatIaWidget() {
                 <p
                   className={`max-w-[85%] px-4 py-2.5 font-inter text-body-sm leading-relaxed ${
                     mensaje.autor === 'usuario'
-                      ? 'bg-hi-yellow text-deep-ink rounded-[18px] rounded-br-[4px]'
+                      ? 'bg-hi-yellow text-brand-ink rounded-[18px] rounded-br-[4px]'
                       : 'bg-soft-meadow text-deep-ink rounded-[18px] rounded-bl-[4px]'
                   }`}
                 >
@@ -118,7 +118,7 @@ export function ChatIaWidget() {
                   type="button"
                   onClick={() => void enviar(sugerencia)}
                   disabled={esperando}
-                  className="text-left font-inter text-caption font-medium text-deep-ink border border-deep-ink/25 bg-white hover:bg-hi-yellow hover:border-hi-yellow rounded-pill px-3 py-1.5 transition-colors"
+                  className="text-left font-inter text-caption font-medium text-deep-ink border border-deep-ink/25 bg-surface hover:bg-hi-yellow hover:text-brand-ink hover:border-hi-yellow rounded-pill px-3 py-1.5 transition-colors"
                 >
                   {sugerencia}
                 </button>
@@ -135,13 +135,13 @@ export function ChatIaWidget() {
               onChange={(evento) => setTexto(evento.target.value)}
               placeholder={esperando ? 'El asistente está respondiendo…' : 'Escribe tu pregunta...'}
               disabled={esperando}
-              className="flex-1 bg-white border border-black rounded-pill px-4 py-2.5 font-inter text-body-sm text-deep-ink placeholder:text-slate-text focus:outline-none"
+              className="flex-1 bg-surface border border-brand-ink dark:border-white/25 rounded-pill px-4 py-2.5 font-inter text-body-sm text-deep-ink placeholder:text-slate-text focus:outline-none"
             />
             <button
               type="submit"
               disabled={esperando}
               aria-label="Enviar mensaje"
-              className="w-10 h-10 shrink-0 rounded-full bg-hi-yellow text-deep-ink flex items-center justify-center hover:brightness-95 transition-all disabled:opacity-50"
+              className="w-10 h-10 shrink-0 rounded-full bg-hi-yellow text-brand-ink flex items-center justify-center hover:brightness-95 transition-all disabled:opacity-50"
             >
               <Send size={16} />
             </button>

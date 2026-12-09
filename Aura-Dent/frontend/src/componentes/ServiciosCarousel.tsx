@@ -148,7 +148,7 @@ export function ServiciosCarousel() {
             type="button"
             onClick={anterior}
             aria-label="Servicio anterior"
-            className="w-10 h-10 rounded-full bg-soft-meadow text-deep-ink flex items-center justify-center hover:bg-hi-yellow transition-colors cursor-pointer border-0"
+            className="w-10 h-10 rounded-full bg-soft-meadow text-deep-ink flex items-center justify-center hover:bg-hi-yellow hover:text-brand-ink transition-colors cursor-pointer border-0"
           >
             <ChevronLeft size={18} />
           </button>
@@ -156,7 +156,7 @@ export function ServiciosCarousel() {
             type="button"
             onClick={siguiente}
             aria-label="Siguiente servicio"
-            className="w-10 h-10 rounded-full bg-deep-ink text-white flex items-center justify-center hover:brightness-125 transition-all cursor-pointer border-0"
+            className="w-10 h-10 rounded-full bg-brand-ink dark:bg-[#2a244a] dark:ring-1 dark:ring-inset dark:ring-white/15 text-white flex items-center justify-center hover:brightness-125 transition-all cursor-pointer border-0"
           >
             <ChevronRight size={18} />
           </button>

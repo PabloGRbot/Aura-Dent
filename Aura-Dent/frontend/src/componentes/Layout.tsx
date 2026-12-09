@@ -3,6 +3,7 @@ import { Globe, LogOut, Menu, X } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
 import { MENU_POR_ROL, NOMBRE_ROL, RUTA_INICIO_POR_ROL } from '../navegacion';
+import { InterruptorTema } from './InterruptorTema';
 import { LogoAuraDent } from './LogoAuraDent';
 import { MenuDesplegable } from './MenuDesplegable';
 
@@ -26,14 +27,14 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* Backdrop móvil */}
       {menuMovilAbierto && (
         <div
-          className="fixed inset-0 z-40 bg-deep-ink/40 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-40 bg-brand-ink/40 dark:bg-black/70 backdrop-blur-sm lg:hidden"
           onClick={() => setMenuMovilAbierto(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-deep-ink text-white flex flex-col justify-between p-5 transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-brand-ink dark:bg-[#131024] dark:border-r dark:border-white/10 text-white flex flex-col justify-between p-5 transition-transform duration-300 lg:translate-x-0 ${
           menuMovilAbierto ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -75,7 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
                     className={({ isActive }) =>
                       `flex items-center gap-3 font-inter font-medium text-body-sm rounded-pill px-4 py-2.5 transition-all duration-200 ${
                         isActive
-                          ? 'bg-hi-yellow text-deep-ink'
+                          ? 'bg-hi-yellow text-brand-ink'
                           : 'text-white/75 hover:text-white hover:bg-white/10'
                       }`
                     }
@@ -109,32 +110,33 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* Contenido principal */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-soft-meadow/90 backdrop-blur-md border-b border-deep-ink/10 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 bg-soft-meadow/90 backdrop-blur-md border-b border-deep-ink/10 px-4 sm:px-8 h-16 flex items-center justify-between gap-4 transition-colors duration-200">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-canvas text-deep-ink border border-deep-ink/15"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-canvas text-deep-ink border border-deep-ink/15 shrink-0"
               onClick={() => setMenuMovilAbierto(true)}
               aria-label="Abrir menú"
             >
               <Menu size={20} />
             </button>
-            <div className="flex items-center gap-3">
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-deep-ink text-hi-yellow font-inter font-semibold text-body-sm">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-brand-ink text-hi-yellow dark:bg-[#2a244a] dark:border dark:border-hi-yellow/35 font-inter font-semibold text-body-sm shrink-0">
                 {iniciales}
               </span>
-              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-                <span className="font-inter font-medium text-body-sm text-deep-ink">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 min-w-0">
+                <span className="font-inter font-medium text-body-sm text-deep-ink truncate">
                   {usuario ? `${usuario.nombres} ${usuario.apellidos}` : ''}
                 </span>
                 {usuario && (
-                  <span className="badge badge-yellow">{NOMBRE_ROL[usuario.rol]}</span>
+                  <span className="badge badge-yellow w-fit">{NOMBRE_ROL[usuario.rol]}</span>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <InterruptorTema />
             <Link
               to="/"
               className="hidden sm:inline-flex items-center gap-1.5 font-inter font-medium text-body-sm text-deep-ink hover:bg-canvas rounded-pill px-4 py-2 transition-colors"
@@ -145,7 +147,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={salir}
-              className="inline-flex items-center gap-1.5 bg-deep-ink text-white font-inter font-medium text-body-sm rounded-pill px-4 py-2 hover:brightness-115 transition-all"
+              className="inline-flex items-center gap-1.5 bg-brand-ink dark:bg-[#2a244a] dark:ring-1 dark:ring-inset dark:ring-white/15 text-white font-inter font-medium text-body-sm rounded-pill px-4 py-2 hover:brightness-115 transition-all"
             >
               <LogOut size={15} />
               <span className="hidden sm:inline">Salir</span>

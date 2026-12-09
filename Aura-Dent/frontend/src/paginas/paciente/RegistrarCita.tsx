@@ -105,18 +105,18 @@ export function RegistrarCita() {
               disabled={numero > paso}
               className={`flex items-center gap-2 rounded-pill px-3 py-2.5 font-inter text-body-sm font-medium transition-all ${
                 actual
-                  ? 'bg-hi-yellow text-deep-ink'
+                  ? 'bg-hi-yellow text-brand-ink'
                   : activo
-                  ? 'bg-deep-ink text-white cursor-pointer'
+                  ? 'bg-brand-ink dark:bg-[#2a244a] dark:ring-1 dark:ring-inset dark:ring-white/15 text-white cursor-pointer'
                   : 'bg-soft-meadow text-slate-text cursor-not-allowed'
               }`}
             >
               <span
                 className={`w-6 h-6 rounded-full flex items-center justify-center text-caption font-bold shrink-0 ${
                   actual
-                    ? 'bg-deep-ink text-hi-yellow'
+                    ? 'bg-brand-ink text-hi-yellow'
                     : activo
-                    ? 'bg-hi-yellow text-deep-ink'
+                    ? 'bg-hi-yellow text-brand-ink'
                     : 'bg-canvas text-slate-text'
                 }`}
               >
@@ -148,7 +148,7 @@ export function RegistrarCita() {
                     }}
                     className={`text-left rounded-card-sm p-4 transition-all border-2 flex flex-col justify-between gap-3 ${
                       seleccionado
-                        ? 'bg-hi-yellow/35 border-deep-ink'
+                        ? 'bg-hi-yellow/35 dark:bg-hi-yellow/20 border-deep-ink dark:border-hi-yellow'
                         : 'bg-canvas border-transparent hover:border-deep-ink/30'
                     }`}
                   >
@@ -279,7 +279,7 @@ export function RegistrarCita() {
                       slot.ocupado
                         ? 'bg-soft-meadow text-slate-text/50 border-transparent line-through cursor-not-allowed'
                         : seleccionado
-                        ? 'bg-hi-yellow text-deep-ink border-deep-ink font-semibold'
+                        ? 'bg-hi-yellow text-brand-ink border-brand-ink dark:border-hi-yellow font-semibold'
                         : 'bg-canvas text-deep-ink border-deep-ink/20 hover:border-deep-ink'
                     }`}
                   >
@@ -305,7 +305,7 @@ export function RegistrarCita() {
               </button>
             </div>
             {hora && !politicaAceptada && (
-              <p className="mt-3 font-inter text-body-sm text-amber-700" role="status">
+              <p className="mt-3 font-inter text-body-sm text-amber-700 dark:text-amber-300" role="status">
                 Acepta la política de citas debajo para poder confirmar tu reserva.
               </p>
             )}
@@ -323,7 +323,7 @@ export function RegistrarCita() {
       </div>
 
       {error && (
-        <p className="mt-4 bg-red-100 text-red-700 font-inter text-body-sm rounded-card-sm px-4 py-3">
+        <p className="mt-4 bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-200 dark:border dark:border-red-500/35 font-inter text-body-sm rounded-card-sm px-4 py-3">
           {error}
         </p>
       )}
