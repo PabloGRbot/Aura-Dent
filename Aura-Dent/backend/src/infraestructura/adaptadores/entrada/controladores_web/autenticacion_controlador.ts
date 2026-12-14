@@ -164,21 +164,22 @@ export function crearAutenticacionControlador(
   router.put('/usuarios/me', autenticar, async (req: Request, res: Response) => {
     try {
       const { usuarioId } = req as SolicitudAutenticada;
+      const cuerpo = req.body ?? {};
       const usuario = await actualizarUsuario.actualizar(usuarioId as string, {
-        nombres: req.body.nombres,
-        apellidos: req.body.apellidos,
-        email: req.body.email,
-        password: req.body.password || undefined,
-        dniCe: req.body.dniCe,
+        nombres: cuerpo.nombres,
+        apellidos: cuerpo.apellidos,
+        email: cuerpo.email,
+        password: cuerpo.password || undefined,
+        dniCe: cuerpo.dniCe,
         fechaNacimiento:
-          req.body.fechaNacimiento === undefined
+          cuerpo.fechaNacimiento === undefined
             ? undefined
-            : validarFechaNacimiento(req.body.fechaNacimiento),
-        alergias: req.body.alergias,
-        telefono: req.body.telefono,
-        domicilio: req.body.domicilio,
-        ocupacion: req.body.ocupacion,
-        estadoCivil: req.body.estadoCivil
+            : validarFechaNacimiento(cuerpo.fechaNacimiento),
+        alergias: cuerpo.alergias,
+        telefono: cuerpo.telefono,
+        domicilio: cuerpo.domicilio,
+        ocupacion: cuerpo.ocupacion,
+        estadoCivil: cuerpo.estadoCivil
       });
       res.json(aUsuarioDto(usuario));
     } catch (error) {

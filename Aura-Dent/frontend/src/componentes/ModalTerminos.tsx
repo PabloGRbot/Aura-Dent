@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ACTUALIZACION_TERMINOS, TERMINOS_Y_CONDICIONES } from '../terminos';
 
 interface Props {
@@ -7,11 +9,20 @@ interface Props {
 }
 
 export function ModalTerminos({ abierto, onCerrar, onAceptar }: Props) {
+  useEffect(() => {
+    if (!abierto) return;
+    const alTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', alTecla);
+    return () => window.removeEventListener('keydown', alTecla);
+  }, [abierto, onCerrar]);
+
   if (!abierto) {
     return null;
   }
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar}>
       <div className="modal modal-form" onClick={(evento) => evento.stopPropagation()}>
         <h3>Términos y Condiciones de uso</h3>
@@ -37,6 +48,7 @@ export function ModalTerminos({ abierto, onCerrar, onAceptar }: Props) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -53,7 +53,14 @@ export function MisCitas() {
             new Date(c.expiraEn).getTime() <= Date.now()
         )
       ) {
-        setCitaEnPago(null);
+        setCitaEnPago((prev) =>
+          prev &&
+          ['TEMPORAL', 'PENDIENTE_PAGO'].includes(prev.estado) &&
+          prev.expiraEn &&
+          new Date(prev.expiraEn).getTime() <= Date.now()
+            ? null
+            : prev
+        );
         void cargar();
       }
     }, 1000);
@@ -69,7 +76,12 @@ export function MisCitas() {
     }
   }, [pagarCitaId, citas, navegar, ubicacion.pathname]);
 
-  const esHistorial = (c: Cita) => ['CANCELADA', 'VENCIDA', 'ATENDIDA', 'NO_ASISTIO'].includes(c.estado);
+  const esHistorial = (c: Cita) =>
+    ['CANCELADA', 'VENCIDA', 'ATENDIDA', 'NO_ASISTIO'].includes(c.estado) ||
+    new Date(c.fecha).getTime() <= Date.now() ||
+    (['TEMPORAL', 'PENDIENTE_PAGO'].includes(c.estado) &&
+      c.expiraEn !== null &&
+      new Date(c.expiraEn).getTime() <= Date.now());
   const visibles = citas.filter((c) => esHistorial(c) === historial);
 
   function cambiado() {

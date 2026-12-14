@@ -47,8 +47,14 @@ export function Devoluciones({
         accion: 'Registrar entrega'
       },
       async () => {
+        setError('');
         try {
           await entregarDevolucion(d.id, referencias[d.id]);
+          setReferencias((prev) => {
+            const copia = { ...prev };
+            delete copia[d.id];
+            return copia;
+          });
           if (pagina !== 1) {
             setPagina(1);
           } else {

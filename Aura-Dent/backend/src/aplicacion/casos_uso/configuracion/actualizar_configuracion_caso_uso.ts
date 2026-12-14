@@ -13,7 +13,16 @@ export class ActualizarConfiguracionCasoUso implements ActualizarConfiguracionPu
     for (const [clave, valor] of Object.entries(valores ?? {})) {
       if (typeof clave === 'string' && clave.trim().length > 0) {
         const claveLimpia = clave.trim();
-        const valorLimpio = String(valor).trim();
+        let valorLimpio = valor === null || valor === undefined ? '' : String(valor).trim();
+        if (claveLimpia === 'ubicacion_mapa' && valorLimpio) {
+          const matchIframe = valorLimpio.match(/src=["']([^"']+)["']/i);
+          if (matchIframe) {
+            valorLimpio = matchIframe[1].trim();
+          }
+          if (!/^https:\/\//i.test(valorLimpio)) {
+            throw new ErrorAplicacion('La URL del mapa debe iniciar con https://', 'DATOS_INVALIDOS');
+          }
+        }
         if (claveLimpia === 'telefono' && /[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(valorLimpio)) {
           throw new ErrorAplicacion('El teléfono no debe contener letras', 'DATOS_INVALIDOS');
         }

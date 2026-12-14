@@ -11,6 +11,7 @@ import { validarFechaNacimiento } from '../../../../compartido/validaciones_usua
 import { autorizar } from '../middlewares/autenticacion_middleware';
 
 const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ROLES_VALIDOS = new Set<Rol>(['Paciente', 'Odontologo', 'Recepcion', 'Administrador']);
 
 function aUsuarioDto(usuario: Usuario) {
   return {
@@ -64,19 +65,23 @@ export function crearUsuariosControlador(
 
   router.post('/usuarios', async (req: Request, res: Response) => {
     try {
+      const cuerpo = req.body ?? {};
+      if (!ROLES_VALIDOS.has(cuerpo.rol as Rol)) {
+        throw new ErrorAplicacion('Rol inválido.', 'DATOS_INVALIDOS');
+      }
       const usuario = await crear.crear({
-        nombres: req.body.nombres,
-        apellidos: req.body.apellidos,
-        email: req.body.email,
-        password: req.body.password,
-        dniCe: req.body.dniCe,
-        fechaNacimiento: validarFechaNacimiento(req.body.fechaNacimiento),
-        alergias: req.body.alergias ?? null,
-        rol: req.body.rol as Rol,
-        telefono: req.body.telefono,
-        domicilio: req.body.domicilio ?? null,
-        ocupacion: req.body.ocupacion ?? null,
-        estadoCivil: req.body.estadoCivil ?? null
+        nombres: cuerpo.nombres,
+        apellidos: cuerpo.apellidos,
+        email: cuerpo.email,
+        password: cuerpo.password,
+        dniCe: cuerpo.dniCe,
+        fechaNacimiento: validarFechaNacimiento(cuerpo.fechaNacimiento),
+        alergias: cuerpo.alergias ?? null,
+        rol: cuerpo.rol as Rol,
+        telefono: cuerpo.telefono,
+        domicilio: cuerpo.domicilio ?? null,
+        ocupacion: cuerpo.ocupacion ?? null,
+        estadoCivil: cuerpo.estadoCivil ?? null
       });
       res.status(201).json(aUsuarioDto(usuario));
     } catch (error) {
@@ -90,22 +95,26 @@ export function crearUsuariosControlador(
       return;
     }
     try {
+      const cuerpo = req.body ?? {};
+      if (cuerpo.rol !== undefined && !ROLES_VALIDOS.has(cuerpo.rol as Rol)) {
+        throw new ErrorAplicacion('Rol inválido.', 'DATOS_INVALIDOS');
+      }
       const usuario = await actualizar.actualizar(req.params.id, {
-        nombres: req.body.nombres,
-        apellidos: req.body.apellidos,
-        email: req.body.email,
-        password: req.body.password || undefined,
-        dniCe: req.body.dniCe,
+        nombres: cuerpo.nombres,
+        apellidos: cuerpo.apellidos,
+        email: cuerpo.email,
+        password: cuerpo.password || undefined,
+        dniCe: cuerpo.dniCe,
         fechaNacimiento:
-          req.body.fechaNacimiento === undefined
+          cuerpo.fechaNacimiento === undefined
             ? undefined
-            : validarFechaNacimiento(req.body.fechaNacimiento),
-        alergias: req.body.alergias,
-        rol: req.body.rol as Rol | undefined,
-        telefono: req.body.telefono,
-        domicilio: req.body.domicilio,
-        ocupacion: req.body.ocupacion,
-        estadoCivil: req.body.estadoCivil
+            : validarFechaNacimiento(cuerpo.fechaNacimiento),
+        alergias: cuerpo.alergias,
+        rol: cuerpo.rol as Rol | undefined,
+        telefono: cuerpo.telefono,
+        domicilio: cuerpo.domicilio,
+        ocupacion: cuerpo.ocupacion,
+        estadoCivil: cuerpo.estadoCivil
       });
       res.json(aUsuarioDto(usuario));
     } catch (error) {

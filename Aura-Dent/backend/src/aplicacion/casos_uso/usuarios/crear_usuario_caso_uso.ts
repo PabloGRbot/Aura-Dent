@@ -70,8 +70,12 @@ export class CrearUsuarioCasoUso implements CrearUsuarioPuerto {
     try {
       await this.usuarioRepositorio.guardar(usuario);
     } catch (error) {
-      if ((error as { code?: string }).code === '23505') {
+      const code = (error as { code?: string }).code;
+      if (code === '23505') {
         throw new ErrorAplicacion('El email o DNI/CE ya están registrados', 'DUPLICADO');
+      }
+      if (code === '23503') {
+        throw new ErrorAplicacion('El odontólogo asignado no es válido', 'DATOS_INVALIDOS');
       }
       throw error;
     }

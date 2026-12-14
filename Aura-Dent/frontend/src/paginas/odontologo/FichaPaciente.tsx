@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Calendar, Edit3 } from 'lucide-react';
+import { ArrowLeft, Edit3 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import {
   actualizarEstadoTratamiento,
@@ -15,11 +15,13 @@ import {
   registrarAtencionPaciente
 } from '../../api/ficha_odontologo';
 import { ESTADOS_CIVILES } from '../../tipos';
+import { CampoFecha } from '../../componentes/CampoFecha';
 import { Selector } from '../../componentes/Selector';
 import { FechaFormulario } from '../../componentes/FechaFormulario';
 import { OdontogramaFdi } from '../../componentes/odontologo/OdontogramaFdi';
 import { TabTratamientos } from '../../componentes/odontologo/TabTratamientos';
 import { TabEstudios } from '../../componentes/odontologo/TabEstudios';
+import { hoyLima } from '../../api/gestion_citas';
 import { formatearSoles } from '../../catalogo_servicios';
 import {
   limpiarOpcional,
@@ -42,9 +44,11 @@ const OPCIONES_ANTECEDENTES = [
 
 function calcularEdad(fechaIso: string | null): string {
   if (!fechaIso) return 'Sin registrar';
-  const nacimiento = new Date(fechaIso);
+  const fechaBase = fechaIso.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaBase)) return 'Sin registrar';
+  const nacimiento = new Date(`${fechaBase}T12:00:00`);
   if (Number.isNaN(nacimiento.getTime())) return 'Sin registrar';
-  const hoy = new Date();
+  const hoy = new Date(`${hoyLima()}T12:00:00`);
   let edad = hoy.getFullYear() - nacimiento.getFullYear();
   const mes = hoy.getMonth() - nacimiento.getMonth();
   if (mes < 0 || (mes === 0 && hoy.getDate() < nacimiento.getDate())) {
@@ -98,7 +102,7 @@ export function FichaPacienteOdontologo() {
   });
 
   // Atención clínica
-  const [fechaAtencion, setFechaAtencion] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fechaAtencion, setFechaAtencion] = useState(() => hoyLima());
   const [antecedentesSel, setAntecedentesSel] = useState<string[]>([]);
   const [antecedentesDetalle, setAntecedentesDetalle] = useState('');
   const [atencionForm, setAtencionForm] = useState({
@@ -133,6 +137,8 @@ export function FichaPacienteOdontologo() {
 
   function abrirEditarFiliacion() {
     if (!ficha) return;
+    setError(null);
+    setMensaje(null);
     setFormFiliacion({
       telefono: ficha.paciente.telefono ?? '',
       domicilio: ficha.paciente.domicilio ?? '',
@@ -310,7 +316,7 @@ export function FichaPacienteOdontologo() {
       </nav>
 
       {mensaje && <p className="exito mb-4">{mensaje}</p>}
-      {error && <p className="error mb-4">{error}</p>}
+      {error && !editandoFiliacion && <p className="error mb-4">{error}</p>}
 
       {pestana === 'resumen' && (
         <div className="flex flex-col gap-5">
@@ -452,19 +458,13 @@ export function FichaPacienteOdontologo() {
             <div className="flex flex-col gap-4">
               <label className="flex flex-col gap-1.5 text-body-sm font-medium text-deep-ink">
                 Fecha de atención
-                <div className="relative flex items-center">
-                  <input
-                    type="date"
-                    className="w-full pr-10"
-                    value={fechaAtencion}
-                    onChange={(e) => setFechaAtencion(e.target.value)}
-                    required
-                  />
-                  <Calendar
-                    size={16}
-                    className="absolute right-3 text-slate-text pointer-events-none"
-                  />
-                </div>
+                <CampoFecha
+                  value={fechaAtencion}
+                  min="1900-01-01"
+                  max={hoyLima()}
+                  onChange={setFechaAtencion}
+                  etiqueta="Fecha de atención"
+                />
               </label>
 
               <details className="antecedentes-acordeon">
@@ -584,7 +584,7 @@ export function FichaPacienteOdontologo() {
                   <li key={a.id} className="bg-canvas rounded-card-sm p-4 flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <strong>
-                        {new Date(a.fechaAtencion).toLocaleDateString('es-PE', {
+                        {new Date(`${String(a.fechaAtencion).slice(0, 10)}T12:00:00`).toLocaleDateString('es-PE', {
                           day: '2-digit',
                           month: 'short',
                           year: 'numeric'
@@ -675,7 +675,7 @@ export function FichaPacienteOdontologo() {
 
       {/* Modal Editar Datos de Filiación */}
       {editandoFiliacion && (
-        <div className="modal-fondo" onClick={() => setEditandoFiliacion(false)}>
+        <div className="modal-fondo" onClick={() => { if (!guardandoFiliacion) { setEditandoFiliacion(false); setError(null); } }}>
           <form
             className="modal modal-form"
             onClick={(evento) => evento.stopPropagation()}
@@ -752,7 +752,11 @@ export function FichaPacienteOdontologo() {
               <button
                 type="button"
                 className="boton-secundario"
-                onClick={() => setEditandoFiliacion(false)}
+                disabled={guardandoFiliacion}
+                onClick={() => {
+                  setEditandoFiliacion(false);
+                  setError(null);
+                }}
               >
                 Cancelar
               </button>

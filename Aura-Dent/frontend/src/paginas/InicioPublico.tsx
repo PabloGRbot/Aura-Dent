@@ -10,15 +10,24 @@ import { BlobDecorativo } from '../componentes/ui/BlobDecorativo';
 import { useAutenticacion } from '../contexto/ContextoAutenticacion';
 import { RUTA_INICIO_POR_ROL } from '../navegacion';
 
-const HORARIOS = [
-  { dia: 'Lunes a viernes', hora: '8:00 - 12:00 y 14:00 - 20:00' },
-  { dia: 'Sábados', hora: '8:00 - 12:00' },
-  { dia: 'Domingos y feriados', hora: 'Cerrado' }
-];
+const NOMBRES_DIA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+function horaCorta(valor: string | undefined, defecto: string): string {
+  const bruto = (valor ?? '').trim() || defecto;
+  return bruto.replace(/^0(?=\d:)/, '');
+}
 
 const DIRECCION_POR_DEFECTO = 'Av. Los Álamos 123, Miraflores, Lima';
 const MAPA_POR_DEFECTO =
   'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3900.857953121273!2d-77.03035868465102!3d-12.123570791414038!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9105c818cd4c5f2b%3A0x82c27f1a16cfa4ab!2sMiraflores%2C%20Lima%2C%20Per%C3%BA!5e0!3m2!1ses!2spe!4v1700000000000!5m2!1ses!2spe';
+
+function normalizarUrlMapa(valor?: string): string {
+  const bruto = (valor ?? '').trim();
+  if (!bruto) return MAPA_POR_DEFECTO;
+  const matchIframe = bruto.match(/src=["']([^"']+)["']/i);
+  const candidato = (matchIframe ? matchIframe[1] : bruto).trim();
+  return /^https:\/\//i.test(candidato) ? candidato : MAPA_POR_DEFECTO;
+}
 
 export function InicioPublico() {
   const { usuario } = useAutenticacion();
@@ -33,18 +42,37 @@ export function InicioPublico() {
   }, []);
 
   const direccion = config.direccion || DIRECCION_POR_DEFECTO;
-  const mapa = config.ubicacion_mapa || MAPA_POR_DEFECTO;
+  const mapa = normalizarUrlMapa(config.ubicacion_mapa);
+
+  const apertura = horaCorta(config.hora_apertura, '8:00');
+  const inicioAlmuerzo = horaCorta(config.hora_inicio_almuerzo, '12:00');
+  const finAlmuerzo = horaCorta(config.hora_fin_almuerzo, '14:00');
+  const cierre = horaCorta(config.hora_cierre, '20:00');
+  const sabadoApertura = horaCorta(config.sabado_apertura, '8:00');
+  const sabadoCierre = horaCorta(config.sabado_cierre, '12:00');
+  const domingoCerrado = config.domingo_cerrado !== 'false';
+
+  const horarioSemana = `${apertura} - ${inicioAlmuerzo} y ${finAlmuerzo} - ${cierre}`;
+  const horarioSabado = `${sabadoApertura} - ${sabadoCierre}`;
+  const horariosLista = [
+    { dia: 'Lunes a viernes', hora: horarioSemana },
+    { dia: 'Sábados', hora: horarioSabado },
+    { dia: 'Domingos y feriados', hora: domingoCerrado ? 'Cerrado' : horarioSemana }
+  ];
 
   const ahora = new Date();
   const diaSemana = ahora.getDay();
+  const nombreDia = NOMBRES_DIA[diaSemana];
   const esSabado = diaSemana === 6;
   const esDomingo = diaSemana === 0;
-  const etiquetaDia = esDomingo ? 'Domingo' : esSabado ? 'Sábado' : 'Lunes a viernes';
-  const horarioDia = esDomingo
-    ? 'Cerrado'
+  const cerradoHoy = esDomingo && domingoCerrado;
+  const etiquetaDia = cerradoHoy ? 'Domingo' : 'Lunes a sábado';
+  const horarioDia = cerradoHoy ? 'Cerrado' : esSabado ? horarioSabado : horarioSemana;
+  const detalleHorario = cerradoHoy
+    ? `Lunes a viernes: ${horarioSemana} · Sábados: ${horarioSabado}`
     : esSabado
-    ? '8:00 - 12:00'
-    : '8:00 - 12:00 y 14:00 - 20:00';
+    ? `Lunes a viernes: ${horarioSemana} · Domingos y feriados: ${domingoCerrado ? 'Cerrado' : horarioSemana}`
+    : `Sábados: ${horarioSabado} · Domingos y feriados: ${domingoCerrado ? 'Cerrado' : horarioSemana}`;
 
   return (
     <div className="min-h-screen bg-canvas text-deep-ink">
@@ -108,10 +136,13 @@ export function InicioPublico() {
 
           <div className="lg:col-span-5 animate-aparecer-arriba delay-200">
             <div className="bg-surface rounded-card p-8 border border-deep-ink/10">
-              <span className="eyebrow block mb-2">Atención de hoy</span>
+              <span className="eyebrow block mb-2">Atención de hoy · {nombreDia}</span>
               <h2 className="font-hedvig text-heading font-bold text-deep-ink mb-1">{etiquetaDia}</h2>
-              <p className="font-hedvig text-heading-sm text-dental-teal font-bold mb-6">
+              <p className="font-hedvig text-heading-sm text-dental-teal font-bold mb-2">
                 {horarioDia}
+              </p>
+              <p className="font-inter text-caption text-slate-text mb-6">
+                {detalleHorario}
               </p>
 
               <div className="space-y-3 pt-5 border-t border-soft-meadow font-inter text-body-sm text-slate-text">
@@ -164,7 +195,7 @@ export function InicioPublico() {
                 Horario de atención
               </h3>
               <ul className="flex flex-col gap-3">
-                {HORARIOS.map((item) => {
+                {horariosLista.map((item) => {
                   const cerrado = item.hora === 'Cerrado';
                   return (
                     <li

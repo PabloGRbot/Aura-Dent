@@ -25,6 +25,11 @@ import {
 } from '../../utilidades/validaciones';
 
 const ROLES: Rol[] = ['Paciente', 'Odontologo', 'Recepcion', 'Administrador'];
+const EMAIL_ADMIN_PRINCIPAL = 'admingeneral@auradent.com';
+
+function esAdminPrincipal(email: string): boolean {
+  return email.trim().toLowerCase() === EMAIL_ADMIN_PRINCIPAL;
+}
 
 const FORM_VACIO: DatosUsuario = {
   nombres: '',
@@ -53,6 +58,7 @@ export function UsuariosAdmin() {
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [form, setForm] = useState<DatosUsuario | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [editandoAdminPrincipal, setEditandoAdminPrincipal] = useState(false);
   const [dniOriginal, setDniOriginal] = useState<string | undefined>(undefined);
   const [guardando, setGuardando] = useState(false);
 
@@ -62,6 +68,7 @@ export function UsuariosAdmin() {
       const resultado = await listarUsuarios(pagina, busqueda, LIMITE_LISTADO);
       setUsuarios((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -81,6 +88,7 @@ export function UsuariosAdmin() {
 
   function abrirNuevo() {
     setEditandoId(null);
+    setEditandoAdminPrincipal(false);
     setDniOriginal(undefined);
     setForm({ ...FORM_VACIO });
     setError(null);
@@ -88,6 +96,7 @@ export function UsuariosAdmin() {
 
   function abrirEditar(usuario: Usuario) {
     setEditandoId(usuario.id);
+    setEditandoAdminPrincipal(esAdminPrincipal(usuario.email));
     setDniOriginal(usuario.dniCe ?? undefined);
     setForm({
       nombres: usuario.nombres,
@@ -272,9 +281,13 @@ export function UsuariosAdmin() {
                       <button type="button" className="boton-secundario" onClick={() => abrirEditar(usuario)}>
                         Editar
                       </button>
-                      <button type="button" className="boton-peligro" onClick={() => borrar(usuario)}>
-                        Desactivar
-                      </button>
+                      {esAdminPrincipal(usuario.email) ? (
+                        <span className="badge-rol">Principal</span>
+                      ) : (
+                        <button type="button" className="boton-peligro" onClick={() => borrar(usuario)}>
+                          Desactivar
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -285,7 +298,7 @@ export function UsuariosAdmin() {
       )}
 
       {form && (
-        <div className="modal-fondo" onClick={() => setForm(null)}>
+        <div className="modal-fondo" onClick={() => { if (!guardando) { setForm(null); setError(null); } }}>
           <form
             className="modal modal-form"
             onClick={(evento) => evento.stopPropagation()}
@@ -318,6 +331,7 @@ export function UsuariosAdmin() {
                   type="email"
                   value={form.email}
                   onChange={(e) => actualizarCampo('email', e.target.value)}
+                  disabled={editandoAdminPrincipal}
                   required
                 />
               </label>
@@ -351,7 +365,11 @@ export function UsuariosAdmin() {
               </label>
               <label>
                 Rol
-                <Selector value={form.rol} onChange={(e) => actualizarCampo('rol', e.target.value)}>
+                <Selector
+                  value={form.rol}
+                  disabled={editandoAdminPrincipal}
+                  onChange={(e) => actualizarCampo('rol', e.target.value)}
+                >
                   {ROLES.map((rol) => (
                     <option key={rol} value={rol}>
                       {NOMBRE_ROL[rol]}
@@ -417,7 +435,7 @@ export function UsuariosAdmin() {
             </div>
 
             <div className="modal-acciones">
-              <button type="button" className="boton-secundario" onClick={() => setForm(null)}>
+              <button type="button" className="boton-secundario" disabled={guardando} onClick={() => { setForm(null); setError(null); }}>
                 Cancelar
               </button>
               <button type="submit" className="boton-primario" disabled={guardando}>

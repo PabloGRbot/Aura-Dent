@@ -8,6 +8,7 @@ import {
 } from '../../src/compartido/validaciones_usuario';
 import { CrearUsuarioCasoUso } from '../../src/aplicacion/casos_uso/usuarios/crear_usuario_caso_uso';
 import { ActualizarUsuarioCasoUso } from '../../src/aplicacion/casos_uso/usuarios/actualizar_usuario_caso_uso';
+import { EliminarUsuarioCasoUso } from '../../src/aplicacion/casos_uso/usuarios/eliminar_usuario_caso_uso';
 import { Usuario } from '../../src/dominio/modelos/usuario';
 import { UsuarioRepositorioPuerto } from '../../src/dominio/puertos/salida/usuario_repositorio_puerto';
 import { HasheadorPuerto } from '../../src/dominio/puertos/salida/hasheador_puerto';
@@ -98,6 +99,7 @@ describe('Validaciones de formulario y coherencia de datos', () => {
     expect(() => validarEmail('sin-arroba')).toThrow();
 
     expect(() => validarFechaNacimiento('no-es-fecha')).toThrow();
+    expect(() => validarFechaNacimiento('2026-02-31')).toThrow();
     expect(() => validarFechaNacimiento('1850-01-01')).toThrow();
     expect(() => validarFechaNacimiento('2999-01-01')).toThrow();
     expect(validarFechaNacimiento('1998-05-10')).toBeInstanceOf(Date);
@@ -156,5 +158,39 @@ describe('Validaciones de formulario y coherencia de datos', () => {
     await expect(actualizar.actualizar('u-1', { nombres: '   ' })).rejects.toThrow();
     await expect(actualizar.actualizar('u-1', { dniCe: '000000001' })).rejects.toThrow();
     await expect(actualizar.actualizar('u-1', { telefono: 'tel999' })).rejects.toThrow();
+  });
+
+  it('impide eliminar, cambiar rol o cambiar email del administrador principal', async () => {
+    const repo = new RepoUsuariosMemoria();
+    const crear = new CrearUsuarioCasoUso(repo, hasheadorFalso, { generar: () => 'u-admin' });
+    const actualizar = new ActualizarUsuarioCasoUso(repo, hasheadorFalso);
+    const eliminar = new EliminarUsuarioCasoUso(repo);
+
+    await crear.crear({
+      nombres: 'Admin',
+      apellidos: 'General',
+      email: 'admingeneral@auradent.com',
+      password: 'Password1',
+      dniCe: '99123456',
+      fechaNacimiento: null,
+      alergias: null,
+      rol: 'Administrador',
+      telefono: '987654321'
+    });
+
+    await expect(eliminar.eliminar('u-admin')).rejects.toThrow(
+      'No se puede eliminar ni desactivar al administrador principal del sistema'
+    );
+    await expect(actualizar.actualizar('u-admin', { rol: 'Paciente' })).rejects.toThrow(
+      'No se puede cambiar el rol del administrador principal'
+    );
+    await expect(actualizar.actualizar('u-admin', { email: 'otro@auradent.com' })).rejects.toThrow(
+      'No se puede cambiar el email del administrador principal'
+    );
+    await expect(actualizar.actualizar('u-admin', { nombres: 'Carlos' })).resolves.toMatchObject({
+      nombres: 'Carlos',
+      email: 'admingeneral@auradent.com',
+      rol: 'Administrador'
+    });
   });
 });

@@ -14,6 +14,22 @@ export class EmitirComprobanteCasoUso implements EmitirComprobantePuerto {
   ) {}
 
   async emitir(solicitud: SolicitudEmitirComprobante): Promise<Comprobante> {
+    if (solicitud.tipo !== 'BOLETA' && solicitud.tipo !== 'FACTURA') {
+      throw new ErrorAplicacion('El tipo de comprobante debe ser BOLETA o FACTURA.', 'DATOS_INVALIDOS');
+    }
+    const serie = typeof solicitud.serie === 'string' && solicitud.serie.trim() ? solicitud.serie.trim().toUpperCase() : 'B001';
+    if (serie.length > 10) {
+      throw new ErrorAplicacion('La serie no puede exceder 10 caracteres.', 'DATOS_INVALIDOS');
+    }
+    const rucCliente = typeof solicitud.rucCliente === 'string' && solicitud.rucCliente.trim() ? solicitud.rucCliente.trim() : null;
+    if (rucCliente && !/^\d{11}$/.test(rucCliente)) {
+      throw new ErrorAplicacion('El RUC del cliente debe tener exactamente 11 dígitos.', 'DATOS_INVALIDOS');
+    }
+    const razonSocial = typeof solicitud.razonSocial === 'string' && solicitud.razonSocial.trim() ? solicitud.razonSocial.trim() : null;
+    if (razonSocial && razonSocial.length > 150) {
+      throw new ErrorAplicacion('La razón social no puede exceder 150 caracteres.', 'DATOS_INVALIDOS');
+    }
+
     const pago = await this.pagoRepositorio.buscarPorId(solicitud.pagoId);
     if (!pago) {
       throw new ErrorAplicacion('Pago no encontrado', 'PAGO_NO_ENCONTRADO');
@@ -32,7 +48,6 @@ export class EmitirComprobanteCasoUso implements EmitirComprobantePuerto {
     const igv = Number((total * IGV).toFixed(2));
     const subtotal = Number((total - igv).toFixed(2));
 
-    const serie = solicitud.serie || 'B001';
     const correlativo = await this.comprobanteRepositorio.siguienteCorrelativo(solicitud.tipo, serie);
 
     const comprobante = new Comprobante(
@@ -42,8 +57,8 @@ export class EmitirComprobanteCasoUso implements EmitirComprobantePuerto {
       solicitud.tipo,
       serie,
       correlativo,
-      solicitud.rucCliente ?? null,
-      solicitud.razonSocial ?? null,
+      rucCliente,
+      razonSocial,
       subtotal,
       igv,
       total,

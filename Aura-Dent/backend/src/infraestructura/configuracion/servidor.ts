@@ -230,7 +230,8 @@ export function crearServidor(): Express {
     confirmarPago,
     operacionesReserva,
     registrarPagoManual,
-    autenticar
+    autenticar,
+    obtenerPerfil
   ));
   app.use('/api', crearComprobantesControlador(
     operacionesReserva,

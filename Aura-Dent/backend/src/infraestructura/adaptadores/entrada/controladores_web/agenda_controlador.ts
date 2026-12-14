@@ -132,7 +132,7 @@ export function crearAgendaControlador(
     }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
-      const nota = await agregarNota.agregar(usuarioId as string, req.params.id, req.body.contenido);
+      const nota = await agregarNota.agregar(usuarioId as string, req.params.id, req.body?.contenido);
       res.status(201).json(aNotaDto(nota));
     } catch (error) {
       responderError(res, error);
@@ -146,7 +146,7 @@ export function crearAgendaControlador(
     }
     try {
       const { usuarioId } = req as SolicitudAutenticada;
-      const nota = await actualizarNota.actualizar(req.params.id, req.body.contenido, usuarioId);
+      const nota = await actualizarNota.actualizar(req.params.id, req.body?.contenido, usuarioId);
       res.json(aNotaDto(nota));
     } catch (error) {
       responderError(res, error);

@@ -87,6 +87,24 @@ export function TabTratamientos({
     }
   }
 
+  async function manejarCambioEstado(tratamientoId: string, estado: EstadoTratamiento) {
+    setError(null);
+    try {
+      await onCambiarEstado(tratamientoId, estado);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function manejarEliminar(tratamientoId: string) {
+    setError(null);
+    try {
+      await onEliminar(tratamientoId);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <div className="ficha-tarjeta">
@@ -150,6 +168,7 @@ export function TabTratamientos({
                 Nombre del procedimiento personalizado
                 <input
                   value={procedimientoOtro}
+                  maxLength={150}
                   onChange={(e) => setProcedimientoOtro(e.target.value)}
                   placeholder="Ej. Endodoncia unirradicular"
                   required
@@ -208,7 +227,7 @@ export function TabTratamientos({
                     <Selector
                       value={t.estado}
                       onChange={(e) =>
-                        void onCambiarEstado(t.id, e.target.value as EstadoTratamiento)
+                        void manejarCambioEstado(t.id, e.target.value as EstadoTratamiento)
                       }
                       aria-label={`Estado de ${t.procedimiento}`}
                     >
@@ -221,7 +240,7 @@ export function TabTratamientos({
                     <button
                       type="button"
                       className="boton-secundario px-2.5 py-2"
-                      onClick={() => void onEliminar(t.id)}
+                      onClick={() => void manejarEliminar(t.id)}
                       title="Eliminar procedimiento"
                     >
                       <Trash2 size={15} />

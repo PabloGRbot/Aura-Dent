@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalBaseProps {
@@ -10,9 +11,18 @@ interface ModalBaseProps {
 }
 
 export function ModalBase({ abierto, onCerrar, titulo, children, ancho = 'max-w-lg' }: ModalBaseProps) {
+  useEffect(() => {
+    if (!abierto) return;
+    const alTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', alTecla);
+    return () => window.removeEventListener('keydown', alTecla);
+  }, [abierto, onCerrar]);
+
   if (!abierto) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
@@ -40,6 +50,7 @@ export function ModalBase({ abierto, onCerrar, titulo, children, ancho = 'max-w-
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

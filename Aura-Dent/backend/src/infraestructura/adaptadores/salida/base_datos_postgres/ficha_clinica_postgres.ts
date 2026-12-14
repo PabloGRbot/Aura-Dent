@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
+import { conTransaccion } from './contexto_operacion';
 import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
 import {
   limpiarTextoOpcional,
@@ -137,7 +138,8 @@ export class FichaClinicaPostgres {
 
     const [atencionesRes, odontogramaRes, tratamientosRes, estudiosRes] = await Promise.all([
       this.pool.query(
-        `SELECT a.*, o.nombres||' '||o.apellidos odontologo_nombre
+        `SELECT a.*, to_char(a.fecha_atencion, 'YYYY-MM-DD') AS fecha_atencion_iso,
+                o.nombres||' '||o.apellidos odontologo_nombre
          FROM atenciones_clinicas a
          JOIN usuarios o ON o.id = a.odontologo_id
          WHERE a.paciente_id = $1
@@ -195,7 +197,7 @@ export class FichaClinicaPostgres {
         pacienteId: r.paciente_id,
         odontologoId: r.odontologo_id,
         odontologoNombre: r.odontologo_nombre,
-        fechaAtencion: r.fecha_atencion,
+        fechaAtencion: r.fecha_atencion_iso ?? r.fecha_atencion,
         antecedentes: r.antecedentes,
         diagnosticoBucal: r.diagnostico_bucal,
         pronostico: r.pronostico,
@@ -293,42 +295,56 @@ export class FichaClinicaPostgres {
     }
 
     const id = randomUUID();
-    const fechaRaw = datos.fechaAtencion?.trim() || new Date().toISOString().slice(0, 10);
+    const hoyLima = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+    const fechaRaw = datos.fechaAtencion?.trim() || hoyLima;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaRaw)) {
       throw new ErrorAplicacion('La fecha de atención debe tener formato YYYY-MM-DD.', 'DATOS_INVALIDOS');
     }
-    const fechaAtencion = validarFechaNacimiento(fechaRaw);
-    if (!fechaAtencion) {
+    const [anio, mes, dia] = fechaRaw.split('-').map(Number);
+    const fechaCheck = new Date(anio, mes - 1, dia);
+    if (
+      fechaCheck.getFullYear() !== anio ||
+      fechaCheck.getMonth() !== mes - 1 ||
+      fechaCheck.getDate() !== dia
+    ) {
       throw new ErrorAplicacion('La fecha de atención no es válida.', 'DATOS_INVALIDOS');
     }
-
-    await this.pool.query(
-      `INSERT INTO atenciones_clinicas (
-        id, paciente_id, odontologo_id, fecha_atencion, antecedentes,
-        diagnostico_bucal, pronostico, examen_extraoral, examen_intraoral,
-        laboratorio, observaciones
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-      [
-        id,
-        pacienteId,
-        odontologoId,
-        fechaRaw,
-        datos.antecedentes ?? null,
-        datos.diagnosticoBucal?.trim() || null,
-        datos.pronostico?.trim() || null,
-        datos.examenExtraoral?.trim() || null,
-        datos.examenIntraoral?.trim() || null,
-        datos.laboratorio?.trim() || null,
-        datos.observaciones?.trim() || null
-      ]
-    );
-
-    if (datos.antecedentes !== undefined) {
-      await this.pool.query(`UPDATE usuarios SET antecedentes = $2 WHERE id = $1`, [
-        pacienteId,
-        datos.antecedentes
-      ]);
+    if (anio < 1900) {
+      throw new ErrorAplicacion('La fecha de atención debe ser posterior a 1900.', 'DATOS_INVALIDOS');
     }
+    if (fechaRaw > hoyLima) {
+      throw new ErrorAplicacion('La fecha de atención no puede ser futura.', 'DATOS_INVALIDOS');
+    }
+
+    await conTransaccion(this.pool, async (cliente) => {
+      await cliente.query(
+        `INSERT INTO atenciones_clinicas (
+          id, paciente_id, odontologo_id, fecha_atencion, antecedentes,
+          diagnostico_bucal, pronostico, examen_extraoral, examen_intraoral,
+          laboratorio, observaciones
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+        [
+          id,
+          pacienteId,
+          odontologoId,
+          fechaRaw,
+          datos.antecedentes ?? null,
+          datos.diagnosticoBucal?.trim() || null,
+          datos.pronostico?.trim() || null,
+          datos.examenExtraoral?.trim() || null,
+          datos.examenIntraoral?.trim() || null,
+          datos.laboratorio?.trim() || null,
+          datos.observaciones?.trim() || null
+        ]
+      );
+
+      if (datos.antecedentes !== undefined) {
+        await cliente.query(`UPDATE usuarios SET antecedentes = $2 WHERE id = $1`, [
+          pacienteId,
+          datos.antecedentes
+        ]);
+      }
+    });
 
     return id;
   }
@@ -338,14 +354,22 @@ export class FichaClinicaPostgres {
     if (!['PERMANENTE', 'TEMPORAL'].includes(datos.denticion)) {
       throw new ErrorAplicacion('Dentición inválida.', 'DATOS_INVALIDOS');
     }
-    if (!datos.pieza?.trim() || !datos.hallazgo?.trim()) {
+    const pieza = datos.pieza?.trim() ?? '';
+    const hallazgo = datos.hallazgo?.trim() ?? '';
+    if (!pieza || !hallazgo) {
       throw new ErrorAplicacion('Selecciona una pieza y describe el hallazgo.', 'DATOS_INVALIDOS');
+    }
+    if (pieza.length > 4) {
+      throw new ErrorAplicacion('El código de pieza dental no puede exceder 4 caracteres.', 'DATOS_INVALIDOS');
+    }
+    if (hallazgo.length > 1000) {
+      throw new ErrorAplicacion('El hallazgo no puede exceder 1000 caracteres.', 'DATOS_INVALIDOS');
     }
     const id = randomUUID();
     await this.pool.query(
       `INSERT INTO odontograma_hallazgos (id, paciente_id, odontologo_id, denticion, pieza, hallazgo)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [id, pacienteId, odontologoId, datos.denticion, datos.pieza.trim(), datos.hallazgo.trim()]
+      [id, pacienteId, odontologoId, datos.denticion, pieza, hallazgo]
     );
     return id;
   }
@@ -359,8 +383,16 @@ export class FichaClinicaPostgres {
 
   async agregarTratamiento(pacienteId: string, odontologoId: string, datos: SolicitudTratamiento) {
     await this.asegurarPaciente(pacienteId);
-    if (!datos.procedimiento?.trim()) {
+    const procedimiento = datos.procedimiento?.trim() ?? '';
+    if (!procedimiento) {
       throw new ErrorAplicacion('Selecciona o ingresa un procedimiento.', 'DATOS_INVALIDOS');
+    }
+    if (procedimiento.length > 150) {
+      throw new ErrorAplicacion('El nombre del procedimiento no puede exceder 150 caracteres.', 'DATOS_INVALIDOS');
+    }
+    const piezaDental = datos.piezaDental?.trim() || null;
+    if (piezaDental && piezaDental.length > 20) {
+      throw new ErrorAplicacion('La pieza dental no puede exceder 20 caracteres.', 'DATOS_INVALIDOS');
     }
     const precio = Number(datos.precio);
     if (!Number.isFinite(precio) || precio < 0) {
@@ -375,8 +407,8 @@ export class FichaClinicaPostgres {
         id,
         pacienteId,
         odontologoId,
-        datos.procedimiento.trim(),
-        datos.piezaDental?.trim() || null,
+        procedimiento,
+        piezaDental,
         precio,
         datos.descripcionSesiones?.trim() || null
       ]

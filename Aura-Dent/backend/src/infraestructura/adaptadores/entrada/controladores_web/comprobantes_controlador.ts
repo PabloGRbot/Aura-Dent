@@ -62,13 +62,20 @@ export function crearComprobantesControlador(
     autorizar('Recepcion'),
     async (req: Request, res: Response) => {
       try {
+        const cuerpo = req.body ?? {};
+        if (typeof cuerpo.pagoId !== 'string' || !ES_UUID.test(cuerpo.pagoId)) {
+          throw new ErrorAplicacion('Identificador de pago inválido.', 'DATOS_INVALIDOS');
+        }
+        if (typeof cuerpo.citaId !== 'string' || !ES_UUID.test(cuerpo.citaId)) {
+          throw new ErrorAplicacion('Identificador de cita inválido.', 'DATOS_INVALIDOS');
+        }
         const solicitud: SolicitudEmitirComprobante = {
-          pagoId: req.body.pagoId,
-          citaId: req.body.citaId,
-          tipo: req.body.tipo,
-          serie: req.body.serie,
-          rucCliente: req.body.rucCliente ?? null,
-          razonSocial: req.body.razonSocial ?? null
+          pagoId: cuerpo.pagoId,
+          citaId: cuerpo.citaId,
+          tipo: cuerpo.tipo,
+          serie: cuerpo.serie,
+          rucCliente: cuerpo.rucCliente ?? null,
+          razonSocial: cuerpo.razonSocial ?? null
         };
         const comprobante = await emitir.emitir(solicitud);
         res.status(201).json(aComprobanteDto(comprobante));

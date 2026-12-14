@@ -20,10 +20,22 @@ export function HistorialPaciente() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    obtenerMisCitas(pagina,'atendidas')
-      .then(setCitas)
-      .catch((e) => setError((e as Error).message))
-      .finally(() => setCargando(false));
+    let activo = true;
+    setCargando(true);
+    setError(null);
+    obtenerMisCitas(pagina, 'atendidas')
+      .then((datos) => {
+        if (activo) setCitas(datos);
+      })
+      .catch((e) => {
+        if (activo) setError((e as Error).message);
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [pagina]);
 
   const historial = useMemo(() => {

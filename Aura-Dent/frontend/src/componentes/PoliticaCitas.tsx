@@ -13,7 +13,7 @@ export function PoliticaCitas({requerirAceptacion=false,onAceptada,onCargada,pac
   return <div className="politica-citas">
     <details><summary>Política de citas, cambios y devoluciones</summary><p>{politica?.texto ?? 'Cargando política…'}</p>{politica&&<small>Versión {politica.version} · Horarios de Lima</small>}</details>
     <p className="dato-secundario">Devolución: durante el día del pago antes del inicio, o con al menos 48 horas exactas de anticipación. Para citas de mañana, el beneficio puede terminar hoy a las 23:59 de Lima. Recogida en el consultorio.</p>
-    {requerirAceptacion&&!aceptada&&<label><input type="checkbox" checked={false} disabled={!politica||procesando} onChange={()=>void aceptar()}/> {pacienteId?'El paciente ha leído y aceptado esta política.':'He leído y acepto la política vigente.'}</label>}
+    {requerirAceptacion&&!aceptada&&<label className="aura-check"><input type="checkbox" checked={false} disabled={!politica||procesando} onChange={()=>void aceptar()}/> <span>{pacienteId?'El paciente ha leído y aceptado esta política.':'He leído y acepto la política vigente.'}</span></label>}
     {requerirAceptacion&&aceptada&&<small>Política aceptada.</small>}
     {error&&<p className="error" role="alert">{error}</p>}
   </div>;

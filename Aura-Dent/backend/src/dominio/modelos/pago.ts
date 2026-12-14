@@ -1,3 +1,5 @@
+import { ErrorAplicacion } from '../../compartido/error_aplicacion';
+
 export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'ANULADO';
 export type MetodoPago = 'EFECTIVO' | 'TARJETA' | 'YAPE' | 'PLIN' | 'QR';
 export type TipoPago = 'ADELANTO' | 'SALDO' | 'UNICO';
@@ -24,6 +26,9 @@ export class Pago {
   }
 
   rechazar(): void {
+    if (this.estado === 'APROBADO' || this.estado === 'ANULADO') {
+      throw new ErrorAplicacion('Solo se pueden rechazar pagos pendientes.', 'ESTADO_INVALIDO');
+    }
     this.estado = 'RECHAZADO';
   }
 }

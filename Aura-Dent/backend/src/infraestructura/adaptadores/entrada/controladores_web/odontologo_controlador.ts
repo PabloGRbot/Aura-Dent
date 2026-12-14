@@ -152,7 +152,7 @@ export function crearOdontologoControlador(
         return;
       }
       try {
-        await fichaClinica.actualizarEstadoTratamiento(req.params.tratamientoId, req.body.estado);
+        await fichaClinica.actualizarEstadoTratamiento(req.params.tratamientoId, req.body?.estado);
         res.status(204).send();
       } catch (error) {
         responderError(res, error);

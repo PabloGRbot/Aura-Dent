@@ -9,7 +9,7 @@ export const FAQ: EntradaFaq[] = [
     claves: ['horario', 'hora', 'abierto', 'abren', 'cierran'],
     pregunta: '¿Cuál es el horario de atención?',
     respuesta:
-      'Atendemos de lunes a viernes de 8:00 a 20:00 y los sábados de 8:00 a 14:00. Domingos y feriados permanecemos cerrados.'
+      'Atendemos de lunes a sábado: de lunes a viernes de 8:00 a 12:00 y de 14:00 a 20:00, y los sábados de 8:00 a 12:00. Domingos y feriados permanecemos cerrados.'
   },
   {
     claves: ['direccion', 'ubicacion', 'donde', 'llegar', 'local', 'sede'],

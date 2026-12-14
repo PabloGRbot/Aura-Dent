@@ -54,6 +54,8 @@ export function NotasClinicas() {
         accion: 'Eliminar nota'
       },
       async () => {
+        setError(null);
+        setMensaje(null);
         try {
           await eliminarNota(id);
           setMensaje('Nota clínica eliminada.');
@@ -137,13 +139,17 @@ export function NotasClinicas() {
                   <div className="edicion-nota">
                     <textarea
                       rows={3}
+                      maxLength={2000}
                       value={textoEdicion}
                       onChange={(e) => setTextoEdicion(e.target.value)}
                     />
                     <div className="modal-acciones">
                       <button
                         type="button"
-                        onClick={() => setEditandoId(null)}
+                        onClick={() => {
+                          setError(null);
+                          setEditandoId(null);
+                        }}
                         className="boton-secundario"
                         disabled={guardandoEdicion}
                       >

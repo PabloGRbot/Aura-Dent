@@ -22,6 +22,7 @@ export function PacientesOdontologo() {
       const resultado = await listarMisPacientes(pagina, busqueda, LIMITE_LISTADO);
       setPacientes((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {

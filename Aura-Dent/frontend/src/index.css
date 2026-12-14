@@ -315,7 +315,7 @@
     @apply flex items-center gap-3 mb-4;
   }
   .form-seccion-numero {
-    @apply inline-flex items-center justify-center w-7 h-7 rounded-full bg-hi-yellow text-brand-ink font-inter font-bold text-body-sm;
+    @apply inline-flex items-center justify-center w-7 h-7 rounded-full bg-hi-yellow text-brand-ink font-inter font-bold text-body-sm shrink-0;
   }
   .form-config {
     @apply bg-soft-meadow rounded-card p-6 flex flex-col gap-5 max-w-3xl border border-deep-ink/10;
@@ -328,26 +328,28 @@
   }
   .campo-invalido input,
   .campo-invalido select,
-  .campo-invalido textarea {
+  .campo-invalido textarea,
+  .campo-invalido .aura-fecha-boton,
+  .campo-invalido .aura-selector-boton {
     @apply border-red-500;
   }
   .marca-requerido {
     @apply text-red-600 dark:text-red-400 font-semibold;
   }
-  .form-config label,
+  .form-config label:not(:has(> input[type='checkbox'])):not(:has(> input[type='radio'])):not(.opcion-paciente):not(.aura-check),
   .campo-busqueda,
   .campo-filtro,
   .campo-nota,
-  .modal-form label {
+  .modal-form label:not(:has(> input[type='checkbox'])):not(:has(> input[type='radio'])):not(.opcion-paciente):not(.aura-check) {
     @apply flex flex-col gap-1.5 font-inter font-medium text-body-sm text-deep-ink;
   }
-  .form-config input,
+  .form-config input:not([type='checkbox']):not([type='radio']):not([type='file']),
   .form-config textarea,
   .campo-busqueda input,
   .campo-filtro input,
   .campo-filtro select,
   .campo-nota textarea,
-  .modal-form input,
+  .modal-form input:not([type='checkbox']):not([type='radio']):not([type='file']),
   .modal-form select,
   .modal-form textarea {
     @apply w-full bg-surface border border-deep-ink/25 rounded-card-sm px-4 py-2.5 font-inter text-body-sm text-deep-ink placeholder:text-slate-text
@@ -356,8 +358,27 @@
       box-shadow: 0 0 0 3px rgba(255, 226, 40, 0.35);
     }
   }
+  .modal-form input[type='checkbox'],
+  .modal-form input[type='radio'],
+  .form-config input[type='checkbox'],
+  .form-config input[type='radio'],
+  .politica-citas input[type='checkbox'],
+  dialog.aura-gestion-dialogo input[type='checkbox'],
+  .ficha-tarjeta input[type='checkbox'] {
+    @apply w-4 h-4 shrink-0 accent-brand-ink dark:accent-hi-yellow cursor-pointer;
+  }
+  .aura-check,
+  .politica-citas label,
+  .modal-form label.aura-check,
+  .form-config label.aura-check {
+    @apply flex flex-row items-start gap-2.5 font-inter font-medium text-body-sm text-deep-ink leading-snug cursor-pointer select-none;
+  }
+  .aura-check input[type='checkbox'],
+  .politica-citas label input[type='checkbox'] {
+    @apply mt-0.5;
+  }
   .ancho-completo {
-    @apply sm:col-span-2 lg:col-span-3;
+    @apply col-span-full;
   }
 
   /* Tablas */
@@ -478,6 +499,12 @@
   .modal-paciente {
     @apply bg-canvas rounded-card p-6 sm:p-8 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-widget animate-aparecer-arriba border border-deep-ink/10;
   }
+  .modal.modal-form:not(.modal-paciente):not(.modal-exito) {
+    @apply max-w-xl;
+  }
+  .modal:not(.modal-paciente) .form-grid {
+    @apply sm:grid-cols-2 lg:grid-cols-2;
+  }
   .modal h2,
   .modal-pago h2 {
     @apply font-hedvig text-heading-sm font-bold text-deep-ink mb-4;
@@ -507,7 +534,10 @@
     @apply font-inter text-body-sm text-slate-text bg-soft-meadow/70 rounded-card-sm px-4 py-3;
   }
   .modal-paciente {
-    @apply max-w-2xl p-0 overflow-hidden flex flex-col;
+    @apply max-w-2xl p-0 sm:p-0 overflow-hidden flex flex-col;
+  }
+  .modal-paciente .form-grid-paciente {
+    @apply sm:grid-cols-2 lg:grid-cols-2;
   }
   .modal-paciente-cabecera {
     @apply bg-soft-meadow px-6 py-5 border-b border-deep-ink/10 flex items-start gap-4 relative;
@@ -550,6 +580,9 @@
   }
   .opcion-paciente {
     @apply flex items-start gap-3 bg-surface rounded-card-sm p-3.5 border border-deep-ink/15 cursor-pointer transition-all hover:border-deep-ink/40;
+  }
+  .opcion-paciente input[type='radio'] {
+    @apply mt-0.5;
   }
   .opcion-paciente.activa {
     @apply bg-hi-yellow/25 dark:bg-hi-yellow/15 border-deep-ink dark:border-hi-yellow;
@@ -654,10 +687,7 @@
   .aura-fecha-dialogo,
   .aura-hora-dialogo,
   .aura-gestion-dialogo {
-    @apply bg-canvas rounded-card p-4 border border-deep-ink/15 shadow-widget mt-2;
-  }
-  .aura-fecha-boton {
-    @apply w-full bg-surface border border-brand-ink dark:border-white/25 rounded-pill px-5 py-3 font-inter text-body text-deep-ink text-left;
+    @apply bg-canvas rounded-card p-4 border border-deep-ink/15 shadow-widget;
   }
   .aura-fecha-dias {
     @apply grid grid-cols-7 gap-1 mt-2;

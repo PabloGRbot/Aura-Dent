@@ -7,12 +7,18 @@ function fechaTexto(fecha: Date): string {
   return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
 }
 
+function formatearFechaCompacta(valorIso: string): string {
+  const [anio, mes, dia] = valorIso.split('-');
+  return `${dia}/${mes}/${anio.slice(-2)}`;
+}
+
 export function CampoFecha({ value, min, max, onChange, etiqueta = 'Fecha', limpiar = false, id, disabled, ...aria }: {
   value: string; min?: string; max?: string; onChange: (fecha: string) => void; etiqueta?: string; limpiar?: boolean;
   id?: string; disabled?: boolean; 'aria-invalid'?: boolean; 'aria-describedby'?: string;
 }) {
   const hoy = fechaTexto(new Date());
-  const inicial = value || (min && min > hoy ? min : max && max < hoy ? max : hoy);
+  const valorFecha = /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
+  const inicial = valorFecha || (min && min > hoy ? min : max && max < hoy ? max : hoy);
   const boton = useRef<HTMLButtonElement>(null);
   const dialogo = useRef<HTMLDialogElement>(null);
   const tituloId = useId();
@@ -36,14 +42,19 @@ export function CampoFecha({ value, min, max, onChange, etiqueta = 'Fecha', limp
     setFoco(inicial);
     const rect = boton.current!.getBoundingClientRect();
     const ancho = Math.min(304, window.innerWidth - 24);
-    const alto = Math.min(520, window.innerHeight - 24);
+    const alto = Math.min(410, window.innerHeight - 24);
     const debajo = rect.bottom + 8;
     setPosicion({
       left: Math.max(12, Math.min(rect.left, window.innerWidth - ancho - 12)),
       top: Math.max(12, debajo + alto <= window.innerHeight ? debajo : Math.min(rect.top - alto - 8, window.innerHeight - alto - 12))
     });
-    dialogo.current?.showModal();
+    if (dialogo.current && !dialogo.current.open) dialogo.current.showModal();
     requestAnimationFrame(() => {
+      const altoReal = Math.min(dialogo.current?.offsetHeight || alto, window.innerHeight - 24);
+      setPosicion({
+        left: Math.max(12, Math.min(rect.left, window.innerWidth - ancho - 12)),
+        top: Math.max(12, debajo + altoReal <= window.innerHeight ? debajo : Math.min(rect.top - altoReal - 8, window.innerHeight - altoReal - 12))
+      });
       (dialogo.current?.querySelector<HTMLButtonElement>(`[data-fecha="${inicial}"]:not(:disabled)`)
         ?? dialogo.current?.querySelector<HTMLButtonElement>('[data-fecha]:not(:disabled)'))?.focus();
     });
@@ -63,10 +74,10 @@ export function CampoFecha({ value, min, max, onChange, etiqueta = 'Fecha', limp
   return (
     <span className="aura-campo-fecha">
       <button type="button" id={id} disabled={disabled} ref={boton} className="aura-fecha-boton" aria-haspopup="dialog" {...aria}
-        aria-label={`${etiqueta}: ${value ? new Date(value + 'T12:00:00').toLocaleDateString('es-PE') : 'Seleccionar fecha'}`}
+        aria-label={`${etiqueta}: ${valorFecha ? new Date(valorFecha + 'T12:00:00').toLocaleDateString('es-PE') : 'Seleccionar fecha'}`}
         onClick={abrir}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18" /></svg>
-        <span>{value ? new Date(value + 'T12:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Seleccionar fecha'}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18" /></svg>
+        <span>{valorFecha ? formatearFechaCompacta(valorFecha) : 'Seleccionar fecha'}</span>
         <span aria-hidden="true">⌄</span>
       </button>
       {createPortal(<dialog className="aura-fecha-dialogo" ref={dialogo} style={posicion} aria-modal="true" aria-labelledby={tituloId}
@@ -92,7 +103,7 @@ export function CampoFecha({ value, min, max, onChange, etiqueta = 'Fecha', limp
           {Array.from({ length: dias }, (_, i) => {
             const fecha = `${mes}-${String(i + 1).padStart(2, '0')}`;
             return <button type="button" key={fecha} data-fecha={fecha} disabled={Boolean((min && fecha < min) || (max && fecha > max))}
-              className={value === fecha ? 'aura-seleccionado' : ''} aria-pressed={value === fecha}
+              className={valorFecha === fecha ? 'aura-seleccionado' : ''} aria-pressed={valorFecha === fecha}
               aria-current={fecha === hoy ? 'date' : undefined}
               tabIndex={fecha === diaTabulable ? 0 : -1}
               aria-label={new Date(fecha + 'T12:00:00').toLocaleDateString('es-PE', { dateStyle: 'full' })}

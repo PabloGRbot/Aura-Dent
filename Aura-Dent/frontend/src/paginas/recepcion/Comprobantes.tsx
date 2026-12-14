@@ -12,6 +12,7 @@ import { Comprobante, PagoDetalle } from '../../tipos';
 import { formatearSoles } from '../../catalogo_servicios';
 import { generarPdfComprobante, PdfComprobanteGenerado } from '../../utilidades/comprobantePdf';
 import { ModalPdfComprobante } from '../../componentes/ModalPdfComprobante';
+import { soloDigitos } from '../../utilidades/validaciones';
 
 const TIPOS: { valor: 'BOLETA' | 'FACTURA'; etiqueta: string }[] = [
   { valor: 'BOLETA', etiqueta: 'Boleta' },
@@ -58,6 +59,7 @@ export function ComprobantesRecepcion() {
       setHayMas(cs.length === LIMITE_LISTADO);
       setPagos(ps);
       setEmitidosIds(new Set(todosEmitidos.filter((c) => c.estado === 'EMITIDO').map((c) => c.pagoId)));
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -155,7 +157,11 @@ export function ComprobantesRecepcion() {
     setEmitirAbierta(true);
   };
 
-  const cerrarEmitir = () => setEmitirAbierta(false);
+  const cerrarEmitir = () => {
+    if (emitirCargando) return;
+    setError(null);
+    setEmitirAbierta(false);
+  };
 
   const seleccionarPago = (pago: PagoDetalle) => {
     setPagoSeleccionado(pago);
@@ -178,6 +184,17 @@ export function ComprobantesRecepcion() {
   const manejarEmitir = async (evento: FormEvent) => {
     evento.preventDefault();
     setError(null);
+    const serieLimpia = emitirForm.serie.trim().toUpperCase();
+    const rucLimpio = emitirForm.rucCliente.trim();
+    const razonLimpia = emitirForm.razonSocial.trim();
+    if (!serieLimpia || serieLimpia.length > 10) {
+      setError('La serie debe tener entre 1 y 10 caracteres.');
+      return;
+    }
+    if (rucLimpio && !/^\d{11}$/.test(rucLimpio)) {
+      setError('El RUC debe tener exactamente 11 dígitos.');
+      return;
+    }
     setEmitirCargando(true);
     try {
       const pagoAsociado = pagoSeleccionado;
@@ -185,12 +202,12 @@ export function ComprobantesRecepcion() {
         pagoId: emitirForm.pagoId,
         citaId: emitirForm.citaId,
         tipo: emitirForm.tipo,
-        serie: emitirForm.serie || 'B001',
-        rucCliente: emitirForm.rucCliente || null,
-        razonSocial: emitirForm.razonSocial || null
+        serie: serieLimpia || 'B001',
+        rucCliente: rucLimpio || null,
+        razonSocial: razonLimpia || null
       });
       setMensaje('Comprobante emitido correctamente.');
-      cerrarEmitir();
+      setEmitirAbierta(false);
       abrirPdf(comprobanteEmitido, pagoAsociado);
       recargar();
     } catch (e) {
@@ -210,10 +227,12 @@ export function ComprobantesRecepcion() {
         accion: 'Anular comprobante'
       },
       async () => {
+        setError(null);
+        setMensaje(null);
         try {
           await anularComprobante(id);
           setMensaje('Comprobante anulado.');
-          await cargar();
+          recargar();
         } catch (e) {
           setError((e as Error).message);
         }
@@ -404,21 +423,28 @@ export function ComprobantesRecepcion() {
                 Serie
                 <input
                   value={emitirForm.serie}
+                  maxLength={10}
                   onChange={(e) => setEmitirForm((prev) => ({ ...prev, serie: e.target.value }))}
                 />
               </label>
               <label className="ancho-completo">
                 RUC del cliente
                 <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={11}
                   value={emitirForm.rucCliente}
-                  onChange={(e) => setEmitirForm((prev) => ({ ...prev, rucCliente: e.target.value }))}
-                  placeholder="Opcional"
+                  onChange={(e) =>
+                    setEmitirForm((prev) => ({ ...prev, rucCliente: soloDigitos(e.target.value) }))
+                  }
+                  placeholder="Opcional (11 dígitos)"
                 />
               </label>
               <label className="ancho-completo">
                 Razón social
                 <input
                   value={emitirForm.razonSocial}
+                  maxLength={150}
                   onChange={(e) => setEmitirForm((prev) => ({ ...prev, razonSocial: e.target.value }))}
                   placeholder="Opcional"
                 />

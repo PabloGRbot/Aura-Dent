@@ -65,6 +65,15 @@ export function OdontogramaFdi({ hallazgos, onAgregar, onEliminar }: Props) {
     }
   }
 
+  async function manejarEliminar(hallazgoId: string) {
+    setError(null);
+    try {
+      await onEliminar(hallazgoId);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   function renderPieza(codigo: string) {
     const tieneHallazgo = conteoPorPieza.has(codigo);
     const seleccionada = piezaActiva === codigo;
@@ -166,7 +175,7 @@ export function OdontogramaFdi({ hallazgos, onAgregar, onEliminar }: Props) {
                 <button
                   type="button"
                   className="boton-secundario px-2 py-1"
-                  onClick={() => void onEliminar(h.id)}
+                  onClick={() => void manejarEliminar(h.id)}
                   title="Eliminar hallazgo"
                 >
                   <Trash2 size={14} />

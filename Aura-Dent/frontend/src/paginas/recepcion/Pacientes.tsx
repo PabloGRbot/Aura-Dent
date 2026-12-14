@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Selector } from '../../componentes/Selector';
 import { combinarSinDuplicados, LIMITE_LISTADO, VerMas } from '../../componentes/VerMas';
 import { FechaFormulario } from '../../componentes/FechaFormulario';
@@ -84,7 +84,10 @@ export function PacientesRecepcion() {
   const confirmar = useConfirmacion();
   const [pacientes, setPacientes] = useState<PacienteRecepcion[]>([]);
   const [odontologos, setOdontologos] = useState<Odontologo[]>([]);
+  const [odontologosFiltro, setOdontologosFiltro] = useState<Odontologo[]>([]);
+  const [odontologosModal, setOdontologosModal] = useState<Odontologo[]>([]);
   const [odontologoSeleccionado, setOdontologoSeleccionado] = useState<string | null>(null);
+  const cuerpoModalRef = useRef<HTMLDivElement>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -112,27 +115,42 @@ export function PacientesRecepcion() {
       );
       setPacientes((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
+      cuerpoModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setCargando(false);
       setCargandoMas(false);
     }
   }, [pagina, busqueda, odontologoSeleccionado]);
 
+  const recargar = useCallback(() => {
+    if (pagina !== 1) setPagina(1);
+    else void cargar();
+  }, [cargar, pagina]);
+
   useEffect(() => {
     cargar();
-    listarOdontologos()
-      .then(setOdontologos)
-      .catch(() => undefined);
   }, [cargar]);
+
+  useEffect(() => {
+    listarOdontologos()
+      .then((lista) => {
+        setOdontologos(lista);
+        setOdontologosFiltro(lista);
+        setOdontologosModal(lista);
+      })
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (!form) return;
 
     function alPresionarTecla(evento: KeyboardEvent) {
-      if (evento.key === 'Escape' && !guardando) {
+      if (evento.key === 'Escape' && !guardando && !document.querySelector('dialog[open]')) {
         setForm(null);
+        setError(null);
         setErroresCampo({});
       }
     }
@@ -157,13 +175,14 @@ export function PacientesRecepcion() {
   }, [pacientes, busqueda, odontologoSeleccionado]);
 
   const hayFiltros = busqueda.trim() !== '' || odontologoSeleccionado !== null;
-  const textoConteo = `${pacientes.length} ${
-    pacientes.length === 1 ? 'paciente en esta página' : 'pacientes en esta página'
+  const textoConteo = `${filtrados.length} ${
+    filtrados.length === 1 ? 'paciente en esta página' : 'pacientes en esta página'
   }`;
 
   function abrirNuevo() {
     setEditandoId(null);
     setDniOriginal(undefined);
+    setOdontologosModal(odontologos);
     setForm({ ...FORM_VACIO });
     setErroresCampo({});
     setError(null);
@@ -176,6 +195,7 @@ export function PacientesRecepcion() {
   function abrirEditar(paciente: PacienteRecepcion) {
     setEditandoId(paciente.id);
     setDniOriginal(paciente.dniCe);
+    setOdontologosModal(odontologos);
     setForm({
       nombres: paciente.nombres,
       apellidos: paciente.apellidos,
@@ -200,6 +220,7 @@ export function PacientesRecepcion() {
   function cerrarFormulario() {
     if (guardando) return;
     setForm(null);
+    setError(null);
     setErroresCampo({});
   }
 
@@ -223,6 +244,7 @@ export function PacientesRecepcion() {
   }
 
   function limpiarFiltros() {
+    setPagina(1);
     setBusqueda('');
     setOdontologoSeleccionado(null);
   }
@@ -235,6 +257,7 @@ export function PacientesRecepcion() {
     setErroresCampo(errores);
     if (Object.keys(errores).length > 0) {
       setError('Revisa los campos marcados antes de continuar.');
+      cuerpoModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -270,9 +293,10 @@ export function PacientesRecepcion() {
       setForm(null);
       setErroresCampo({});
       setEditandoId(null);
-      await cargar();
+      recargar();
     } catch (e) {
       setError((e as Error).message);
+      cuerpoModalRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setGuardando(false);
     }
@@ -296,7 +320,7 @@ export function PacientesRecepcion() {
       try {
         await eliminarPacienteRecepcion(paciente.id);
         setMensaje('Paciente desactivado. Su historial se conserva.');
-        await cargar();
+        recargar();
       } catch (e) {
         setError((e as Error).message);
       }
@@ -340,12 +364,12 @@ export function PacientesRecepcion() {
         </label>
         <label className="campo-filtro">
           Filtrar por odontólogo
-          <Selector buscable onBuscar={q=>{listarOdontologos(q).then(setOdontologos).catch(e=>setError(e.message));}}
+          <Selector buscable onBuscar={q=>{listarOdontologos(q).then(setOdontologosFiltro).catch(e=>setError(e.message));}}
             value={odontologoSeleccionado ?? ''}
             onChange={(e) => {setPagina(1);setOdontologoSeleccionado(e.target.value || null);}}
           >
             <option value="">Todos los odontólogos</option>
-            {odontologos.map((o) => (
+            {odontologosFiltro.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.nombres} {o.apellidos}
               </option>
@@ -453,10 +477,11 @@ export function PacientesRecepcion() {
       {form && (
         <div className="modal-fondo" onClick={cerrarFormulario}>
           <form
-            className="modal modal-paciente"
+            className="modal modal-form modal-paciente"
             role="dialog"
             aria-modal="true"
             aria-labelledby="titulo-modal-paciente"
+            noValidate
             onClick={(evento) => evento.stopPropagation()}
             onSubmit={manejarEnvio}
           >
@@ -487,7 +512,7 @@ export function PacientesRecepcion() {
               </button>
             </header>
 
-            <div className="modal-paciente-cuerpo">
+            <div className="modal-paciente-cuerpo" ref={cuerpoModalRef}>
               {error && (
                 <p className="error error-bloque" role="alert">
                   {error}
@@ -746,7 +771,7 @@ export function PacientesRecepcion() {
                 <div className="form-grid form-grid-paciente">
                   <label htmlFor="paciente-odontologo" className="ancho-completo">
                     Odontólogo responsable
-                    <Selector buscable onBuscar={q=>{listarOdontologos(q).then(setOdontologos).catch(e=>setError(e.message));}}
+                    <Selector buscable onBuscar={q=>{listarOdontologos(q).then(setOdontologosModal).catch(e=>setError(e.message));}}
                       id="paciente-odontologo"
                       value={form.odontologoAsignadoId ?? ''}
                       onChange={(e) =>
@@ -754,7 +779,7 @@ export function PacientesRecepcion() {
                       }
                     >
                       <option value="">Sin asignar por ahora</option>
-                      {odontologos.map((o) => (
+                      {odontologosModal.map((o) => (
                         <option key={o.id} value={o.id}>
                           {o.nombres} {o.apellidos}
                         </option>

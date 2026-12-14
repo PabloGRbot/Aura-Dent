@@ -17,9 +17,9 @@ export class AgregarNotaCasoUso implements AgregarNotaPuerto {
     citaId: string,
     contenido: string
   ): Promise<NotaClinica> {
-    const texto = (contenido ?? '').trim();
-    if (!texto) {
-      throw new ErrorAplicacion('La nota no puede estar vacía', 'DATOS_INVALIDOS');
+    const texto = typeof contenido === 'string' ? contenido.trim() : '';
+    if (!texto || texto.length > 2000) {
+      throw new ErrorAplicacion('La nota es obligatoria (máximo 2000 caracteres)', 'DATOS_INVALIDOS');
     }
 
     const cita = await this.citaRepositorio.buscarPorId(citaId);

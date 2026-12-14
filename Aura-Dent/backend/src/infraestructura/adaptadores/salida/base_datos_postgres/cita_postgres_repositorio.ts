@@ -176,6 +176,10 @@ export class CitaPostgresRepositorio implements CitaRepositorioPuerto {
           AND NOT EXISTS(SELECT 1 FROM pagos p WHERE p.cita_id=citas.id AND p.estado='APROBADO')
           ORDER BY expira_en,id LIMIT 200 FOR UPDATE SKIP LOCKED`, [ahora]);
       const ids = candidatas.rows.map(r=>r.id);
+      if (!ids.length) {
+        await cliente.query('COMMIT');
+        return 0;
+      }
       await cliente.query("UPDATE citas SET estado='VENCIDA' WHERE id=ANY($1::uuid[])",[ids]);
       await cliente.query("UPDATE pagos SET estado='ANULADO' WHERE cita_id=ANY($1::uuid[]) AND estado='PENDIENTE'",[ids]);
       await cliente.query('COMMIT');

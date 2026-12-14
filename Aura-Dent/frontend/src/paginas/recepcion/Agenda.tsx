@@ -76,6 +76,7 @@ export function AgendaRecepcion() {
       const resultado = await listarCitasRecepcion(pagina, busqueda, LIMITE_LISTADO);
       setCitas((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -83,6 +84,11 @@ export function AgendaRecepcion() {
       setCargandoMas(false);
     }
   }, [pagina, busqueda]);
+
+  const recargar = useCallback(() => {
+    if (pagina !== 1) setPagina(1);
+    else void cargar();
+  }, [cargar, pagina]);
   useEffect(()=>{setIntervalos([]);setCitaForm(f=>({...f,hora:''}));if(!citaForm.odontologoId||!citaForm.fecha)return;let vivo=true;
     obtenerDisponibilidad(citaForm.odontologoId,citaForm.fecha,duracionServicio(citaForm.servicio ?? 'Consulta general')).then(d=>{if(vivo)setIntervalos(d.intervalos);}).catch(e=>{if(vivo)setCitaError(e.message);});return()=>{vivo=false;};
   },[citaForm.odontologoId,citaForm.fecha,citaForm.servicio]);
@@ -127,7 +133,11 @@ export function AgendaRecepcion() {
     setCitaPresencialAbierta(true);
   };
 
-  const cerrarCitaPresencial = () => setCitaPresencialAbierta(false);
+  const cerrarCitaPresencial = () => {
+    if (citaCargando) return;
+    setCitaError(null);
+    setCitaPresencialAbierta(false);
+  };
 
   const manejarCrearCita = async (evento: React.FormEvent) => {
     evento.preventDefault();
@@ -193,7 +203,7 @@ export function AgendaRecepcion() {
         fecha: new Date(`${citaForm.fecha}T${citaForm.hora}:00-05:00`).toISOString()
       });
       setCitaPresencialAbierta(false);
-      await cargar();
+      recargar();
     } catch (e) {
       setCitaError((e as Error).message);
     } finally {
@@ -272,7 +282,7 @@ export function AgendaRecepcion() {
                       {ETIQUETA_ESTADO[cita.estado]}
                     </span>
                   </td>
-                  <td><AccionesCita cita={cita} personal alCambiar={()=>void cargar()}/></td>
+                  <td><AccionesCita cita={cita} personal alCambiar={recargar}/></td>
                 </tr>
               ))}
             </tbody>
@@ -516,7 +526,7 @@ export function AgendaRecepcion() {
                 />
               </label>
             </div>
-            <PoliticaCitas/><label><input type="checkbox" checked={aceptaPolitica} onChange={e=>setAceptaPolitica(e.target.checked)}/> El paciente ha leído y aceptado la política de citas y devoluciones.</label>
+            <PoliticaCitas/><label className="aura-check mt-3"><input type="checkbox" checked={aceptaPolitica} onChange={e=>setAceptaPolitica(e.target.checked)}/> <span>El paciente ha leído y aceptado la política de citas y devoluciones.</span></label>
             <div className="modal-acciones">
               <button type="button" className="boton-secundario" onClick={cerrarCitaPresencial}>
                 Cancelar

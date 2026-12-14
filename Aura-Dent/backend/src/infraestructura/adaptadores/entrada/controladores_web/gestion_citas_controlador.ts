@@ -26,13 +26,13 @@ export function crearGestionCitasControlador(pool:Pool,gestion:GestionCitasPostg
   r.get('/politica-citas',(_req,res)=>res.json({version:VERSION_POLITICA,texto:TEXTO_POLITICA}));
   r.get('/usuarios/me/politica',autenticar,async(req,res)=>{try{res.json(await gestion.politica((req as SolicitudAutenticada).usuarioId!));}catch(e){errorGestion(res,e);}});
   r.post('/usuarios/me/politica',autenticar,async(req,res)=>{try{
-    if(req.body.acepta!==true) throw new ErrorAplicacion('Debes aceptar la política.','DATOS_INVALIDOS');
-    res.json(await gestion.aceptarPolitica((req as SolicitudAutenticada).usuarioId!,req.body.version));
+    if(req.body?.acepta!==true) throw new ErrorAplicacion('Debes aceptar la política.','DATOS_INVALIDOS');
+    res.json(await gestion.aceptarPolitica((req as SolicitudAutenticada).usuarioId!,req.body?.version));
   }catch(e){errorGestion(res,e);}});
   r.post('/usuarios/:id/politica',autenticar,autorizar('Recepcion','Administrador'),async(req,res)=>{try{
     idValido(req.params.id);
-    if(req.body.acepta!==true) throw new ErrorAplicacion('Debes registrar la aceptación del paciente.','DATOS_INVALIDOS');
-    res.json(await gestion.aceptarPolitica(req.params.id,req.body.version));
+    if(req.body?.acepta!==true) throw new ErrorAplicacion('Debes registrar la aceptación del paciente.','DATOS_INVALIDOS');
+    res.json(await gestion.aceptarPolitica(req.params.id,req.body?.version));
   }catch(e){errorGestion(res,e);}});
   r.get('/citas/disponibilidad',autenticar,async(req,res)=>{try{
     idValido(String(req.query.odontologoId));
@@ -41,11 +41,16 @@ export function crearGestionCitasControlador(pool:Pool,gestion:GestionCitasPostg
   }catch(e){errorGestion(res,e);}});
   r.post('/citas/:id/cancelar',autenticar,autorizar('Paciente','Recepcion','Administrador'),async(req,res)=>{try{
     idValido(req.params.id);const a=req as SolicitudAutenticada;
-    res.json(await gestion.cancelar(req.params.id,a.usuarioId!,a.rol!,texto(req.body.motivo,'Motivo'),req.body.solicitarDevolucion===true,req.body.porClinica===true,req.body.estadoEsperado));
+    res.json(await gestion.cancelar(req.params.id,a.usuarioId!,a.rol!,texto(req.body?.motivo,'Motivo'),req.body?.solicitarDevolucion===true,req.body?.porClinica===true,req.body?.estadoEsperado));
   }catch(e){errorGestion(res,e);}});
   r.post('/citas/:id/reprogramar',autenticar,autorizar('Paciente','Recepcion','Administrador'),async(req,res)=>{try{
-    idValido(req.params.id);idValido(req.body.odontologoId);const a=req as SolicitudAutenticada;
-    res.json(await gestion.reprogramar(req.params.id,a.usuarioId!,a.rol!,new Date(req.body.fecha),req.body.odontologoId));
+    idValido(req.params.id);
+    if(typeof req.body?.odontologoId!=='string') throw new ErrorAplicacion('Identificador inválido.','DATOS_INVALIDOS');
+    idValido(req.body.odontologoId);
+    const fecha=new Date(req.body?.fecha);
+    if(!Number.isFinite(fecha.getTime())) throw new ErrorAplicacion('La fecha de la cita no es válida.','DATOS_INVALIDOS');
+    const a=req as SolicitudAutenticada;
+    res.json(await gestion.reprogramar(req.params.id,a.usuarioId!,a.rol!,fecha,req.body.odontologoId));
   }catch(e){errorGestion(res,e);}});
   r.post('/citas/:id/inasistencia',autenticar,autorizar('Recepcion','Administrador'),async(req,res)=>{try{
     idValido(req.params.id);res.json(await gestion.inasistencia(req.params.id));
@@ -75,7 +80,7 @@ export function crearGestionCitasControlador(pool:Pool,gestion:GestionCitasPostg
       ORDER BY d.solicitada_en DESC,d.id DESC LIMIT $2 OFFSET $3`,[a.rol==='Paciente'?a.usuarioId:null,p.limite,p.offset,q])).rows);
   }catch(e){errorGestion(res,e);}});
   r.post('/devoluciones/:id/entregar',autenticar,autorizar('Recepcion','Administrador'),async(req,res)=>{try{
-    idValido(req.params.id);res.json(await gestion.entregar(req.params.id,(req as SolicitudAutenticada).usuarioId!,texto(req.body.referencia,'Referencia de entrega')));
+    idValido(req.params.id);res.json(await gestion.entregar(req.params.id,(req as SolicitudAutenticada).usuarioId!,texto(req.body?.referencia,'Referencia de entrega')));
   }catch(e){errorGestion(res,e);}});
   r.get('/reportes/resumen',autenticar,autorizar('Administrador'),async(req,res)=>{try{
     const periodo=String(req.query.periodo ?? 'mes');

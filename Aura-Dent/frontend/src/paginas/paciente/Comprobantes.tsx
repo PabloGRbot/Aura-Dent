@@ -19,10 +19,22 @@ export function ComprobantesPaciente() {
   );
 
   useEffect(() => {
+    let activo = true;
+    setCargando(true);
+    setError(null);
     listarMisComprobantes(pagina)
-      .then(setComprobantes)
-      .catch((e) => setError((e as Error).message))
-      .finally(() => setCargando(false));
+      .then((datos) => {
+        if (activo) setComprobantes(datos);
+      })
+      .catch((e) => {
+        if (activo) setError((e as Error).message);
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [pagina]);
 
   useEffect(() => {

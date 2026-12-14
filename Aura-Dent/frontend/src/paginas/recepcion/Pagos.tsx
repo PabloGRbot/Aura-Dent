@@ -48,6 +48,7 @@ export function PagosRecepcion() {
       const resultado = await listarPagosRecepcion(pagina, '', LIMITE_LISTADO);
       setPagos((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -92,7 +93,7 @@ export function PagosRecepcion() {
         await rechazarPagoRecepcion(pago.id);
         setMensaje(`Pago de ${pago.pacienteNombre} rechazado.`);
       }
-      await cargar();
+      recargar();
       await cargarCitas();
     } catch (e) {
       setError((e as Error).message);
@@ -108,7 +109,11 @@ export function PagosRecepcion() {
     setCobroAbierto(true);
   };
 
-  const cerrarCobro = () => setCobroAbierto(false);
+  const cerrarCobro = () => {
+    if (cobroCargando) return;
+    setCobroError(null);
+    setCobroAbierto(false);
+  };
 
   const manejarCobro = async (evento: React.FormEvent) => {
     evento.preventDefault();
@@ -126,8 +131,8 @@ export function PagosRecepcion() {
         metodo: cobroForm.metodo
       });
       setMensaje('Pago en caja registrado correctamente.');
-      cerrarCobro();
-      await cargar();
+      setCobroAbierto(false);
+      recargar();
       await cargarCitas();
     } catch (e) {
       setCobroError((e as Error).message);

@@ -26,6 +26,7 @@ export function MiAgenda() {
       const resultado = await obtenerAgenda(pagina, busqueda, LIMITE_LISTADO);
       setAgenda((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -215,7 +216,7 @@ export function MiAgenda() {
       )}
 
       {citaActiva && (
-        <div className="modal-fondo" onClick={() => setCitaActiva(null)}>
+        <div className="modal-fondo" onClick={() => { if (!procesando) { setCitaActiva(null); setError(null); } }}>
           <div className="modal modal-form" onClick={(evento) => evento.stopPropagation()}>
             <h3>Nota clínica</h3>
             <p className="subtitulo">
@@ -242,6 +243,7 @@ export function MiAgenda() {
               Nueva nota (diagnóstico, procedimiento realizado, indicaciones)
               <textarea
                 value={contenido}
+                maxLength={2000}
                 onChange={(evento) => setContenido(evento.target.value)}
                 rows={4}
                 placeholder="Escribe la evolución o procedimiento realizado..."
@@ -249,7 +251,7 @@ export function MiAgenda() {
             </label>
 
             <div className="modal-acciones">
-              <button type="button" className="boton-secundario" onClick={() => setCitaActiva(null)}>
+              <button type="button" className="boton-secundario" disabled={procesando} onClick={() => { setCitaActiva(null); setError(null); }}>
                 Cerrar
               </button>
               <button

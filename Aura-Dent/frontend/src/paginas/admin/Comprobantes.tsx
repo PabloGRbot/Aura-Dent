@@ -29,6 +29,7 @@ export function ComprobantesAdmin() {
       const resultado = await listarComprobantesAdmin(pagina, busqueda, LIMITE_LISTADO);
       setComprobantes((prev) => (pagina === 1 ? resultado : combinarSinDuplicados(prev, resultado)));
       setHayMas(resultado.length === LIMITE_LISTADO);
+      setError(null);
     } catch (e) {
       setError((e as Error).message);
     } finally {

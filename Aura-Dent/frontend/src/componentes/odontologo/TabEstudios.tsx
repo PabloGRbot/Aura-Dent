@@ -1,4 +1,4 @@
-import { ChangeEvent, FormEvent, useState } from 'react';
+import { ChangeEvent, FormEvent, useRef, useState } from 'react';
 import { Eye, FileText, Trash2, Upload } from 'lucide-react';
 import {
   EstudioContenido,
@@ -49,6 +49,7 @@ export function TabEstudios({
   const [error, setError] = useState<string | null>(null);
   const [vistaPrevia, setVistaPrevia] = useState<EstudioContenido | null>(null);
   const [cargandoVista, setCargandoVista] = useState(false);
+  const archivoInputRef = useRef<HTMLInputElement>(null);
 
   const MIMES_PERMITIDOS = new Set(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']);
 
@@ -67,6 +68,7 @@ export function TabEstudios({
     if (file.size > 5 * 1024 * 1024) {
       setError('El archivo supera el tamaño máximo permitido de 5 MB.');
       setArchivo(null);
+      e.target.value = '';
       return;
     }
     setError(null);
@@ -100,6 +102,7 @@ export function TabEstudios({
       });
       setTitulo('');
       setArchivo(null);
+      if (archivoInputRef.current) archivoInputRef.current.value = '';
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -116,6 +119,15 @@ export function TabEstudios({
       setError((err as Error).message);
     } finally {
       setCargandoVista(false);
+    }
+  }
+
+  async function manejarEliminar(estudioId: string) {
+    setError(null);
+    try {
+      await onEliminar(estudioId);
+    } catch (err) {
+      setError((err as Error).message);
     }
   }
 
@@ -189,7 +201,7 @@ export function TabEstudios({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <label className="flex flex-col gap-1.5 text-body-sm font-medium text-deep-ink flex-1">
                 Archivo (imagen o PDF, máx. 5 MB)
-                <input type="file" accept="image/png,image/jpeg,image/webp,.pdf" onChange={manejarArchivo} required />
+                <input ref={archivoInputRef} type="file" accept="image/png,image/jpeg,image/webp,.pdf" onChange={manejarArchivo} required />
               </label>
               <button
                 type="submit"
@@ -240,7 +252,7 @@ export function TabEstudios({
                     <button
                       type="button"
                       className="boton-secundario px-2.5 py-2"
-                      onClick={() => void onEliminar(est.id)}
+                      onClick={() => void manejarEliminar(est.id)}
                       title="Eliminar documento"
                     >
                       <Trash2 size={15} />

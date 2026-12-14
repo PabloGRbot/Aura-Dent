@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { pagarCita } from '../api/citas';
 import { formatearSoles } from '../catalogo_servicios';
 import { Cita } from '../tipos';
@@ -54,8 +55,16 @@ export function ModalPagoCita({ cita, onCerrar, onPagado }: Props) {
     }
   }
 
-  return (
-    <div className="modal-fondo modal-pago-fondo" onClick={onCerrar}>
+  useEffect(() => {
+    const alTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !procesando) onCerrar();
+    };
+    window.addEventListener('keydown', alTecla);
+    return () => window.removeEventListener('keydown', alTecla);
+  }, [onCerrar, procesando]);
+
+  return createPortal(
+    <div className="modal-fondo modal-pago-fondo" onClick={() => { if (!procesando) onCerrar(); }}>
       <div className="modal modal-pago" role="dialog" aria-modal="true" aria-labelledby={tituloId} onClick={(evento) => evento.stopPropagation()}>
         <div className="modal-pago-cuerpo">
         <h3 id={tituloId}>Pago de la reserva</h3>
@@ -102,7 +111,7 @@ export function ModalPagoCita({ cita, onCerrar, onPagado }: Props) {
         </div>
 
         <div className="modal-acciones">
-          <button type="button" className="boton-secundario" onClick={onCerrar}>
+          <button type="button" className="boton-secundario" disabled={procesando} onClick={onCerrar}>
             Cerrar
           </button>
           <button
@@ -115,7 +124,8 @@ export function ModalPagoCita({ cita, onCerrar, onPagado }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

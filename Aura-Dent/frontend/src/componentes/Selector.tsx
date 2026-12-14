@@ -72,7 +72,7 @@ export function Selector({ children, buscable = false, onBuscar, onChange, onInv
   function abrir() {
     setFiltro('');
     onBuscar?.('');
-    dialogo.current?.showModal();
+    if (dialogo.current && !dialogo.current.open) dialogo.current.showModal();
     setAbierto(true);
     requestAnimationFrame(() => {
       if (buscable) busqueda.current?.focus({ preventScroll: true });

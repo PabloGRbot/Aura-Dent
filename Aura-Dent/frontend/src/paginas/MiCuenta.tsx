@@ -178,6 +178,7 @@ export function MiCuenta() {
               type="email"
               value={form.email}
               onChange={(e) => actualizarCampo('email', e.target.value)}
+              disabled={usuario.email.trim().toLowerCase() === 'admingeneral@auradent.com'}
               required
             />
           </label>

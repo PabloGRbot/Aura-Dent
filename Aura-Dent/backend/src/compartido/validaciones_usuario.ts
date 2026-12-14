@@ -5,6 +5,12 @@ const SOLO_LETRAS_NOMBRE = /^[\p{L}\s'-]+$/u;
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TODOS_IGUALES = /^(\d)\1+$/;
 
+export const EMAIL_ADMIN_PRINCIPAL = 'admingeneral@auradent.com';
+
+export function esAdminPrincipal(email: string | null | undefined): boolean {
+  return typeof email === 'string' && email.trim().toLowerCase() === EMAIL_ADMIN_PRINCIPAL;
+}
+
 const LONGITUD_MIN_DNI_CE = 8;
 const LONGITUD_MAX_DNI_CE = 12;
 const MIN_DIGITOS_NO_CERO_DNI = 6;
@@ -104,9 +110,19 @@ export function validarFechaNacimiento(valor: unknown): Date | null {
   } else if (typeof valor === 'string') {
     const limpio = valor.trim();
     if (!limpio) return null;
-    fecha = /^\d{4}-\d{2}-\d{2}$/.test(limpio)
-      ? new Date(`${limpio}T00:00:00`)
-      : new Date(limpio);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) {
+      const [anio, mes, dia] = limpio.split('-').map(Number);
+      fecha = new Date(anio, mes - 1, dia);
+      if (
+        fecha.getFullYear() !== anio ||
+        fecha.getMonth() !== mes - 1 ||
+        fecha.getDate() !== dia
+      ) {
+        throw new ErrorAplicacion('La fecha de nacimiento no es válida', 'DATOS_INVALIDOS');
+      }
+    } else {
+      fecha = new Date(limpio);
+    }
   } else {
     throw new ErrorAplicacion('La fecha de nacimiento no es válida', 'DATOS_INVALIDOS');
   }

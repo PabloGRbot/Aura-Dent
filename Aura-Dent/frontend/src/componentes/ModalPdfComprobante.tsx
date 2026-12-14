@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { PdfComprobanteGenerado } from '../utilidades/comprobantePdf';
 
 interface Props {
@@ -8,6 +9,15 @@ interface Props {
 
 export function ModalPdfComprobante({ pdf, onCerrar }: Props) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    if (!pdf) return;
+    const alTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCerrar();
+    };
+    window.addEventListener('keydown', alTecla);
+    return () => window.removeEventListener('keydown', alTecla);
+  }, [pdf, onCerrar]);
 
   if (!pdf) return null;
 
@@ -21,7 +31,7 @@ export function ModalPdfComprobante({ pdf, onCerrar }: Props) {
     }
   };
 
-  return (
+  return createPortal(
     <div className="modal-fondo" onClick={onCerrar}>
       <div className="modal modal-pdf" onClick={(evento) => evento.stopPropagation()}>
         <div className="encabezado-seccion">
@@ -43,6 +53,7 @@ export function ModalPdfComprobante({ pdf, onCerrar }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

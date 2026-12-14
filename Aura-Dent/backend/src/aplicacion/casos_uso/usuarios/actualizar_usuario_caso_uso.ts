@@ -7,6 +7,7 @@ import { UsuarioRepositorioPuerto } from '../../../dominio/puertos/salida/usuari
 import { HasheadorPuerto } from '../../../dominio/puertos/salida/hasheador_puerto';
 import { ErrorAplicacion } from '../../../compartido/error_aplicacion';
 import {
+  esAdminPrincipal,
   limpiarTextoOpcional,
   validarDniCe,
   validarEmail,
@@ -26,9 +27,16 @@ export class ActualizarUsuarioCasoUso implements ActualizarUsuarioPuerto {
     if (!usuario) {
       throw new ErrorAplicacion('Usuario no encontrado', 'USUARIO_NO_ENCONTRADO');
     }
+    const esPrincipal = esAdminPrincipal(usuario.email);
 
     if (solicitud.email !== undefined) {
       const email = validarEmail(solicitud.email);
+      if (esPrincipal && email !== usuario.email.trim().toLowerCase()) {
+        throw new ErrorAplicacion(
+          'No se puede cambiar el email del administrador principal',
+          'USUARIO_EN_USO'
+        );
+      }
       if (email !== usuario.email) {
         const existente = await this.usuarioRepositorio.buscarPorEmail(email);
         if (existente && existente.id !== id) {
@@ -72,6 +80,12 @@ export class ActualizarUsuarioCasoUso implements ActualizarUsuarioPuerto {
       usuario.estadoCivil = limpiarTextoOpcional(solicitud.estadoCivil, 30, 'Estado civil');
     }
     if (solicitud.rol !== undefined) {
+      if (esPrincipal && solicitud.rol !== 'Administrador') {
+        throw new ErrorAplicacion(
+          'No se puede cambiar el rol del administrador principal',
+          'USUARIO_EN_USO'
+        );
+      }
       usuario.rol = solicitud.rol;
     }
     if (solicitud.password) {
@@ -91,8 +105,12 @@ export class ActualizarUsuarioCasoUso implements ActualizarUsuarioPuerto {
     try {
       await this.usuarioRepositorio.actualizar(usuario);
     } catch (error) {
-      if ((error as { code?: string }).code === '23505') {
+      const code = (error as { code?: string }).code;
+      if (code === '23505') {
         throw new ErrorAplicacion('El email o DNI/CE ya están registrados', 'DUPLICADO');
+      }
+      if (code === '23503') {
+        throw new ErrorAplicacion('El odontólogo asignado no es válido', 'DATOS_INVALIDOS');
       }
       throw error;
     }

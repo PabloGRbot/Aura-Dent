@@ -103,8 +103,14 @@ export function validarFechaNacimientoCampo(valor: string | null | undefined): s
   if (!/^\d{4}-\d{2}-\d{2}$/.test(limpio)) {
     return 'Selecciona una fecha de nacimiento válida.';
   }
-  const nacimiento = new Date(`${limpio}T00:00:00`);
-  if (Number.isNaN(nacimiento.getTime())) {
+  const [anio, mes, dia] = limpio.split('-').map(Number);
+  const nacimiento = new Date(anio, mes - 1, dia);
+  if (
+    Number.isNaN(nacimiento.getTime()) ||
+    nacimiento.getFullYear() !== anio ||
+    nacimiento.getMonth() !== mes - 1 ||
+    nacimiento.getDate() !== dia
+  ) {
     return 'Selecciona una fecha de nacimiento válida.';
   }
   const hoy = new Date();

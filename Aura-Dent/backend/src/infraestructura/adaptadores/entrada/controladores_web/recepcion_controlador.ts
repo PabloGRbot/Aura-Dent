@@ -12,6 +12,7 @@ import {
   RegistrarPagoManualPuerto,
   SolicitudPagoManual
 } from '../../../../dominio/puertos/entrada/gestion_recepcion_puerto';
+import { ObtenerPerfilPuerto } from '../../../../dominio/puertos/entrada/autenticacion_puerto';
 import {
   CrearUsuarioPuerto,
   ActualizarUsuarioPuerto,
@@ -121,16 +122,27 @@ const ESTADOS_ERROR: Record<string, number> = {
   PAGO_NO_ENCONTRADO: 404,
   DATOS_INVALIDOS: 400,
   PACIENTE_NO_ENCONTRADO: 404,
+  CITA_NO_ENCONTRADA: 404,
+  USUARIO_NO_ENCONTRADO: 404,
   USUARIO_EN_USO: 409,
-  EMAIL_DUPLICADO: 409
-  ,POLITICA_PENDIENTE:409,ESTADO_INVALIDO:409,RESERVA_VENCIDA:410
+  EMAIL_DUPLICADO: 409,
+  DUPLICADO: 409,
+  POLITICA_PENDIENTE: 409,
+  ESTADO_INVALIDO: 409,
+  RESERVA_VENCIDA: 410,
+  '22P02': 400,
+  '23P01': 409,
+  '23514': 409,
+  '55P03': 409,
+  '40P01': 409
 };
 
 const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function responderError(res: Response, error: unknown): void {
-  const codigo = error instanceof ErrorAplicacion ? error.codigo : 'ERROR';
-  res.status(ESTADOS_ERROR[codigo] ?? 400).json({ mensaje: (error as Error).message });
+  const e = error as Error & { code?: string };
+  const codigo = error instanceof ErrorAplicacion ? error.codigo : e.code ?? 'ERROR';
+  res.status(ESTADOS_ERROR[codigo] ?? 400).json({ mensaje: e.message });
 }
 
 export function crearRecepcionControlador(
@@ -145,7 +157,8 @@ export function crearRecepcionControlador(
   confirmarPago: ConfirmarPagoPuerto,
   rechazarPago: RechazarPagoPuerto,
   registrarPagoManual: RegistrarPagoManualPuerto,
-  autenticar: RequestHandler
+  autenticar: RequestHandler,
+  obtenerPerfil?: ObtenerPerfilPuerto
 ): Router {
   const router = Router();
   router.use('/recepcion', autenticar, autorizar('Recepcion', 'Administrador'));
@@ -180,8 +193,12 @@ export function crearRecepcionControlador(
         telefono,
         domicilio,
         ocupacion,
-        estadoCivil
-      } = req.body;
+        estadoCivil,
+        odontologoAsignadoId
+      } = req.body ?? {};
+      if (odontologoAsignadoId !== undefined && odontologoAsignadoId !== null && (typeof odontologoAsignadoId !== 'string' || !ES_UUID.test(odontologoAsignadoId))) {
+        throw new ErrorAplicacion('El odontólogo asignado no es válido.', 'DATOS_INVALIDOS');
+      }
       const password = generarContrasenaTemporal();
       const usuario = await crearUsuario.crear({
         nombres,
@@ -192,7 +209,7 @@ export function crearRecepcionControlador(
         fechaNacimiento: validarFechaNacimiento(fechaNacimiento),
         alergias: alergias ?? null,
         rol: 'Paciente',
-        odontologoAsignadoId: req.body.odontologoAsignadoId ?? null,
+        odontologoAsignadoId: odontologoAsignadoId ?? null,
         telefono,
         domicilio: domicilio ?? null,
         ocupacion: ocupacion ?? null,
@@ -210,22 +227,33 @@ export function crearRecepcionControlador(
       return;
     }
     try {
+      if (obtenerPerfil) {
+        const actual = await obtenerPerfil.obtenerPerfil(req.params.id);
+        if (actual.rol !== 'Paciente') {
+          res.status(404).json({ mensaje: 'Paciente no encontrado' });
+          return;
+        }
+      }
+      const cuerpo = req.body ?? {};
+      if (cuerpo.odontologoAsignadoId !== undefined && cuerpo.odontologoAsignadoId !== null && (typeof cuerpo.odontologoAsignadoId !== 'string' || !ES_UUID.test(cuerpo.odontologoAsignadoId))) {
+        throw new ErrorAplicacion('El odontólogo asignado no es válido.', 'DATOS_INVALIDOS');
+      }
       const usuario = await actualizarUsuario.actualizar(req.params.id, {
-        nombres: req.body.nombres,
-        apellidos: req.body.apellidos,
-        email: req.body.email,
-        dniCe: req.body.dniCe,
+        nombres: cuerpo.nombres,
+        apellidos: cuerpo.apellidos,
+        email: cuerpo.email,
+        dniCe: cuerpo.dniCe,
         fechaNacimiento:
-          req.body.fechaNacimiento === undefined
+          cuerpo.fechaNacimiento === undefined
             ? undefined
-            : validarFechaNacimiento(req.body.fechaNacimiento),
-        alergias: req.body.alergias ?? null,
+            : validarFechaNacimiento(cuerpo.fechaNacimiento),
+        alergias: cuerpo.alergias ?? null,
         rol: 'Paciente',
-        odontologoAsignadoId: req.body.odontologoAsignadoId ?? null,
-        telefono: req.body.telefono,
-        domicilio: req.body.domicilio,
-        ocupacion: req.body.ocupacion,
-        estadoCivil: req.body.estadoCivil
+        odontologoAsignadoId: cuerpo.odontologoAsignadoId ?? null,
+        telefono: cuerpo.telefono,
+        domicilio: cuerpo.domicilio,
+        ocupacion: cuerpo.ocupacion,
+        estadoCivil: cuerpo.estadoCivil
       });
       res.json(aPacienteDto(usuario));
     } catch (error) {
@@ -239,6 +267,13 @@ export function crearRecepcionControlador(
       return;
     }
     try {
+      if (obtenerPerfil) {
+        const actual = await obtenerPerfil.obtenerPerfil(req.params.id);
+        if (actual.rol !== 'Paciente') {
+          res.status(404).json({ mensaje: 'Paciente no encontrado' });
+          return;
+        }
+      }
       await eliminarUsuario.eliminar(req.params.id);
       res.status(204).send();
     } catch (error) {
@@ -248,10 +283,20 @@ export function crearRecepcionControlador(
 
   router.post('/recepcion/citas', async (req: Request, res: Response) => {
     try {
-      const { pacienteId, fecha, duracionMinutos, servicio, odontologoId } = req.body;
+      const { pacienteId, fecha, duracionMinutos, servicio, odontologoId } = req.body ?? {};
+      if (typeof pacienteId !== 'string' || !ES_UUID.test(pacienteId)) {
+        throw new ErrorAplicacion('Selecciona un paciente válido.', 'DATOS_INVALIDOS');
+      }
+      if (odontologoId !== undefined && odontologoId !== null && (typeof odontologoId !== 'string' || !ES_UUID.test(odontologoId))) {
+        throw new ErrorAplicacion('Selecciona un odontólogo válido.', 'DATOS_INVALIDOS');
+      }
+      const fechaCita = new Date(fecha);
+      if (!Number.isFinite(fechaCita.getTime())) {
+        throw new ErrorAplicacion('La fecha de la cita no es válida.', 'DATOS_INVALIDOS');
+      }
       const resultado = await crearCita.crearCita({
         pacienteId,
-        fecha: new Date(fecha),
+        fecha: fechaCita,
         duracionMinutos: duracionMinutos ?? 30,
         servicio: servicio ?? null,
         odontologoId: odontologoId ?? null

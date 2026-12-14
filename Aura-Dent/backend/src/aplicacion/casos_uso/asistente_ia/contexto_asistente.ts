@@ -17,7 +17,7 @@ Puedes responder preguntas sobre:
 - Cuidado bucal general y orientación sobre tratamientos.
 
 ## Datos oficiales de la clínica (úsalos como fuente de verdad)
-- Horario: lunes a viernes de 8:00 a 20:00 y sábados de 8:00 a 14:00. Domingos y feriados cerrado.
+- Horario: lunes a sábado (lunes a viernes de 8:00 a 12:00 y 14:00 a 20:00; sábados de 8:00 a 12:00). Domingos y feriados cerrado.
 - Dirección: Av. Los Álamos 123, Miraflores, Lima. A media cuadra del óvalo, ingreso directo desde la avenida.
 - Contacto: teléfono (01) 555-0123, WhatsApp +51 987 654 321, correo contacto@auradent.com.
 - Servicios: consulta general, limpieza dental, blanqueamiento, ortodoncia (brackets y alineadores), endodoncia, implantes, odontopediatría y prótesis dentales.

@@ -46,19 +46,22 @@
 .aura-fecha-boton,
 .aura-selector-boton {
   width: 100%;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   background: var(--color-surface, #ffffff);
   color: var(--color-deep-ink, #130e30);
   border: 1px solid var(--border-control, #000000);
   border-radius: 1440px;
-  padding: 11px 18px;
+  padding: 10px 14px;
   font-family: var(--font-inter, Inter, sans-serif);
   font-size: 14px;
+  line-height: 1.4;
   font-weight: 500;
   text-align: left;
+  white-space: nowrap;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
 }
 
@@ -80,8 +83,19 @@
   cursor: not-allowed;
 }
 
-.aura-fecha-boton span:first-of-type {
+.aura-fecha-boton > svg,
+.aura-fecha-boton > span:last-child,
+.aura-selector-boton > span:last-child {
+  flex-shrink: 0;
+}
+
+.aura-fecha-boton > span:first-of-type,
+.aura-selector-boton > span:first-of-type {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mensaje-campo {
@@ -431,14 +445,62 @@ dialog.aura-hora-dialogo strong {
   font-weight: 700;
 }
 
+/* Diálogo de confirmación / decisión (Confirmacion) y base dialog.modal */
+dialog.modal,
+dialog.aura-confirmacion {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  height: fit-content;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+dialog.modal:not([open]),
+dialog.aura-confirmacion:not([open]) {
+  display: none;
+}
+
+dialog.modal::backdrop,
+dialog.aura-confirmacion::backdrop {
+  background: rgba(19, 14, 48, 0.45);
+  backdrop-filter: blur(3px);
+  animation: fadeIn 0.2s ease-out both;
+}
+
+html.dark dialog.modal::backdrop,
+html.dark dialog.aura-confirmacion::backdrop {
+  background: rgba(4, 3, 12, 0.7);
+}
+
+dialog.aura-confirmacion h3 {
+  font-family: var(--font-hedvig, Georgia, serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-deep-ink, #130e30);
+  margin-bottom: 8px;
+}
+
+dialog.aura-confirmacion p {
+  font-size: 14px;
+  color: var(--color-slate, #5f5c6e);
+  line-height: 1.5;
+}
+
+dialog.aura-confirmacion .modal-acciones {
+  justify-content: center;
+}
+
 /* Diálogo de gestión / edición de cita (AccionesCita) */
 dialog.aura-gestion-dialogo {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   width: min(520px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
   max-height: 90vh;
   overflow-y: auto;
   background: var(--color-canvas, #f9fbf2);
@@ -476,7 +538,7 @@ dialog.aura-gestion-dialogo > p {
   margin-bottom: 14px;
 }
 
-dialog.aura-gestion-dialogo label {
+dialog.aura-gestion-dialogo label:not(.aura-check):not(:has(> input[type='checkbox'])) {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -484,6 +546,26 @@ dialog.aura-gestion-dialogo label {
   font-weight: 600;
   color: var(--color-deep-ink, #130e30);
   margin-bottom: 12px;
+}
+
+dialog.aura-gestion-dialogo label.aura-check,
+dialog.aura-gestion-dialogo label:has(> input[type='checkbox']) {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-deep-ink, #130e30);
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+dialog.aura-gestion-dialogo label.aura-check input[type='checkbox'],
+dialog.aura-gestion-dialogo label input[type='checkbox'] {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 dialog.aura-gestion-dialogo textarea {

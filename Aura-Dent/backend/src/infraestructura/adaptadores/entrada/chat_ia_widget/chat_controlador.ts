@@ -23,7 +23,7 @@ export function crearChatControlador(
       return;
     }
     try {
-      const { odontologoId, fecha } = req.body;
+      const { odontologoId, fecha } = req.body ?? {};
       const disponibilidad = await consultarDisponibilidad.consultarDisponibilidad({
         odontologoId,
         fecha: new Date(fecha)
