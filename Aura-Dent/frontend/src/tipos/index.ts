@@ -80,8 +80,19 @@ export interface NotaClinica {
 }
 
 export interface NotaClinicaDetalle extends NotaClinica {
+  pacienteId: string;
   pacienteNombre: string;
+  pacienteDni: string;
   servicio: string | null;
+  fechaCita: string;
+}
+
+export interface PacienteConNotas {
+  pacienteId: string;
+  pacienteNombre: string;
+  pacienteDni: string;
+  totalNotas: number;
+  ultimaNotaEn: string;
 }
 
 export type EstadoPago = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'ANULADO';

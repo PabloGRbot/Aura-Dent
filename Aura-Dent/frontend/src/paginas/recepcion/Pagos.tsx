@@ -21,6 +21,16 @@ const METODOS: { valor: MetodoPago; etiqueta: string }[] = [
   { valor: 'QR', etiqueta: 'QR / CIP' }
 ];
 
+const MONTO_MAXIMO = 9999.99;
+
+function normalizarMonto(valor: string): string {
+  const limpio = valor.replace(',', '.').replace(/[^\d.]/g, '');
+  const [entero, ...resto] = limpio.split('.');
+  const enteros = entero.replace(/^0+(?=\d)/, '').slice(0, 4);
+  if (resto.length === 0) return enteros;
+  return `${enteros || '0'}.${resto.join('').slice(0, 2)}`;
+}
+
 export function PagosRecepcion() {
   const [pagina, setPagina] = useState(1);
   const [hayMas, setHayMas] = useState(false);
@@ -118,9 +128,13 @@ export function PagosRecepcion() {
   const manejarCobro = async (evento: React.FormEvent) => {
     evento.preventDefault();
     setCobroError(null);
-    const montoNum = Number(cobroForm.monto);
+    const montoNum = Math.round(Number(cobroForm.monto) * 100) / 100;
     if (!Number.isFinite(montoNum) || montoNum <= 0) {
       setCobroError('Ingresa un monto válido mayor a 0.');
+      return;
+    }
+    if (montoNum > MONTO_MAXIMO) {
+      setCobroError('El monto no puede exceder S/ 9,999.99.');
       return;
     }
     setCobroCargando(true);
@@ -188,6 +202,7 @@ export function PagosRecepcion() {
             <thead>
               <tr>
                 <th>Paciente</th>
+                <th>DNI / CE</th>
                 <th>Cita</th>
                 <th>Servicio</th>
                 <th>Monto</th>
@@ -199,13 +214,11 @@ export function PagosRecepcion() {
             <tbody>
               {pagos.map((pago) => (
                 <tr key={pago.id}>
-                  <td>
-                    {pago.pacienteNombre}
-                    <span className="dato-secundario">{pago.pacienteDni}</span>
-                  </td>
+                  <td>{pago.pacienteNombre}</td>
+                  <td className="dato-dni">{pago.pacienteDni}</td>
                   <td>
                     {formatearFechaCorta(pago.fechaCita)}
-                    <span className="dato-secundario">Cita {pago.estadoCita}</span>
+                    <span className="dato-secundario block">Cita {pago.estadoCita}</span>
                   </td>
                   <td>{pago.servicio ?? 'Consulta general'}</td>
                   <td>{formatearSoles(pago.monto)}</td>
@@ -278,13 +291,20 @@ export function PagosRecepcion() {
               <label>
                 Monto (S/)
                 <input
-                  type="number"
+                  type="text"
+                  inputMode="decimal"
                   value={cobroForm.monto}
-                  onChange={(e) => setCobroForm((prev) => ({ ...prev, monto: e.target.value}))}
-                  min="0.01"
-                  step="0.01"
+                  onChange={(e) =>
+                    setCobroForm((prev) => ({
+                      ...prev,
+                      monto: normalizarMonto(e.target.value)
+                    }))
+                  }
+                  placeholder="0.00"
+                  maxLength={7}
                   required
                 />
+                <small className="dato-secundario">Máximo S/ 9,999.99 (hasta 2 decimales).</small>
               </label>
               <label>
                 Método de pago

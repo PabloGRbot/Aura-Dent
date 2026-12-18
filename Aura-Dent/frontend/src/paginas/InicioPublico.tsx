@@ -37,20 +37,25 @@ export function InicioPublico() {
 
   useEffect(() => {
     obtenerConfiguracion()
-      .then(setConfig)
+      .then((datos) => {
+        if (datos && typeof datos === 'object') {
+          setConfig(datos);
+        }
+      })
       .catch(() => undefined);
   }, []);
 
-  const direccion = config.direccion || DIRECCION_POR_DEFECTO;
-  const mapa = normalizarUrlMapa(config.ubicacion_mapa);
+  const cfg = config ?? {};
+  const direccion = cfg.direccion || DIRECCION_POR_DEFECTO;
+  const mapa = normalizarUrlMapa(cfg.ubicacion_mapa);
 
-  const apertura = horaCorta(config.hora_apertura, '8:00');
-  const inicioAlmuerzo = horaCorta(config.hora_inicio_almuerzo, '12:00');
-  const finAlmuerzo = horaCorta(config.hora_fin_almuerzo, '14:00');
-  const cierre = horaCorta(config.hora_cierre, '20:00');
-  const sabadoApertura = horaCorta(config.sabado_apertura, '8:00');
-  const sabadoCierre = horaCorta(config.sabado_cierre, '12:00');
-  const domingoCerrado = config.domingo_cerrado !== 'false';
+  const apertura = horaCorta(cfg.hora_apertura, '8:00');
+  const inicioAlmuerzo = horaCorta(cfg.hora_inicio_almuerzo, '12:00');
+  const finAlmuerzo = horaCorta(cfg.hora_fin_almuerzo, '14:00');
+  const cierre = horaCorta(cfg.hora_cierre, '20:00');
+  const sabadoApertura = horaCorta(cfg.sabado_apertura, '8:00');
+  const sabadoCierre = horaCorta(cfg.sabado_cierre, '12:00');
+  const domingoCerrado = cfg.domingo_cerrado !== 'false';
 
   const horarioSemana = `${apertura} - ${inicioAlmuerzo} y ${finAlmuerzo} - ${cierre}`;
   const horarioSabado = `${sabadoApertura} - ${sabadoCierre}`;

@@ -261,6 +261,7 @@ export function AgendaRecepcion() {
             <thead>
               <tr>
                 <th>Paciente</th>
+                <th>DNI / CE</th>
                 <th>Fecha</th>
                 <th>Servicio</th>
                 <th>Odontólogo</th>
@@ -270,10 +271,8 @@ export function AgendaRecepcion() {
             <tbody>
               {filtradas.map((cita: CitaAgenda) => (
                 <tr key={cita.id}>
-                  <td>
-                    {cita.pacienteNombre}
-                    <span className="dato-secundario">{cita.pacienteDni}</span>
-                  </td>
+                  <td>{cita.pacienteNombre}</td>
+                  <td className="dato-dni">{cita.pacienteDni}</td>
                   <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
                   <td>{cita.servicio ?? 'Consulta general'}</td>
                   <td>{cita.odontologoId ? 'Asignado' : 'Sin asignar'}</td>

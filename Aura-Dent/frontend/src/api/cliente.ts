@@ -31,11 +31,13 @@ export async function peticion<T>(ruta: string, opciones: RequestInit = {}): Pro
 
   const texto = await respuesta.text();
   let datos: unknown = null;
+  let jsonInvalido = false;
   if (texto) {
     try {
       datos = JSON.parse(texto);
     } catch {
       datos = null;
+      jsonInvalido = true;
     }
   }
 
@@ -44,6 +46,13 @@ export async function peticion<T>(ruta: string, opciones: RequestInit = {}): Pro
       (datos as { mensaje?: string } | null)?.mensaje ??
       `Error del servidor (${respuesta.status}). Intenta nuevamente.`;
     throw new ErrorHttp(mensaje, respuesta.status);
+  }
+
+  if (jsonInvalido) {
+    throw new ErrorHttp(
+      'El servidor devolvió una respuesta no válida (posible falta de proxy /api o VITE_API_URL incorrecta).',
+      respuesta.status
+    );
   }
 
   return datos as T;

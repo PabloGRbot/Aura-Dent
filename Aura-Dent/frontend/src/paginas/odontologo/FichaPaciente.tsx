@@ -1,5 +1,15 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Edit3 } from 'lucide-react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  ClipboardList,
+  Edit3,
+  FileText,
+  MapPin,
+  Phone,
+  Stethoscope,
+  TriangleAlert
+} from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import {
   actualizarEstadoTratamiento,
@@ -246,6 +256,9 @@ export function FichaPacienteOdontologo() {
   }
 
   const { paciente, atenciones, odontograma, tratamientos, estudios } = ficha;
+  const inicialesPaciente =
+    `${paciente.nombres.trim().charAt(0)}${paciente.apellidos.trim().charAt(0)}`.toUpperCase();
+  const procedimientosActivos = tratamientos.filter((t) => t.estado !== 'COMPLETADO').length;
   const resumenAntecedentes =
     antecedentesSel.length === 0 && !antecedentesDetalle.trim()
       ? 'Todos en No'
@@ -259,24 +272,55 @@ export function FichaPacienteOdontologo() {
       </Link>
 
       <header className="ficha-cabecera">
-        <div>
-          <span className="dato-secundario">Historia clínica · {paciente.historiaClinica}</span>
-          <h1>
-            {paciente.nombres} {paciente.apellidos}
-          </h1>
-          <p className="dato-secundario">{paciente.telefono ?? 'Sin teléfono registrado'}</p>
-          <div className="ficha-chips">
-            <span className="ficha-chip">Doc. {paciente.dniCe}</span>
-            {paciente.domicilio && <span className="ficha-chip">{paciente.domicilio}</span>}
-            {paciente.alergias && (
-              <span className="ficha-chip alerta">Alergias: {paciente.alergias}</span>
-            )}
+        <div className="ficha-identidad">
+          <div className="ficha-avatar" aria-hidden="true">
+            {inicialesPaciente}
+          </div>
+          <div className="min-w-0">
+            <span className="ficha-eyebrow">
+              Historia clínica · {paciente.historiaClinica}
+            </span>
+            <h1>
+              {paciente.nombres} {paciente.apellidos}
+            </h1>
+            <div className="ficha-datos-contacto">
+              <span>
+                <Phone size={14} />
+                {paciente.telefono ?? 'Sin teléfono registrado'}
+              </span>
+              <span>
+                <CalendarDays size={14} />
+                {calcularEdad(paciente.fechaNacimiento)}
+              </span>
+              <span>
+                <MapPin size={14} />
+                {paciente.domicilio ?? 'Sin domicilio registrado'}
+              </span>
+            </div>
+            <div className="ficha-chips">
+              <span className="ficha-chip">DNI / CE {paciente.dniCe}</span>
+              <span className="ficha-chip">{paciente.email}</span>
+              {paciente.alergias && (
+                <span className="ficha-chip alerta">
+                  <TriangleAlert size={13} />
+                  Alergias: {paciente.alergias}
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="boton-secundario" onClick={abrirEditarFiliacion}>
             <Edit3 size={15} />
             <span>Editar datos</span>
+          </button>
+          <button
+            type="button"
+            className="boton-primario"
+            onClick={() => setPestana('atencion')}
+          >
+            <Stethoscope size={15} />
+            <span>Registrar atención</span>
           </button>
         </div>
       </header>
@@ -320,6 +364,61 @@ export function FichaPacienteOdontologo() {
 
       {pestana === 'resumen' && (
         <div className="flex flex-col gap-5">
+          <div className="ficha-acciones-rapidas">
+            <button
+              type="button"
+              className="ficha-accion-rapida"
+              onClick={() => setPestana('atencion')}
+            >
+              <span className="ficha-accion-icono">
+                <Stethoscope size={18} />
+              </span>
+              <span>
+                Nueva atención
+                <small>Registrar evaluación clínica</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="ficha-accion-rapida"
+              onClick={() => setPestana('tratamientos')}
+            >
+              <span className="ficha-accion-icono">
+                <ClipboardList size={18} />
+              </span>
+              <span>
+                Plan de tratamiento
+                <small>{procedimientosActivos} procedimientos activos</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="ficha-accion-rapida"
+              onClick={() => setPestana('estudios')}
+            >
+              <span className="ficha-accion-icono">
+                <FileText size={18} />
+              </span>
+              <span>
+                Estudios y documentos
+                <small>{estudios.length} archivos adjuntos</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="ficha-accion-rapida"
+              onClick={abrirEditarFiliacion}
+            >
+              <span className="ficha-accion-icono">
+                <Edit3 size={18} />
+              </span>
+              <span>
+                Editar filiación
+                <small>Datos de contacto y alergias</small>
+              </span>
+            </button>
+          </div>
+
           <div className="ficha-tarjeta">
             <div className="ficha-tarjeta-cabecera">
               <div>
@@ -388,22 +487,38 @@ export function FichaPacienteOdontologo() {
           </div>
 
           <div className="tarjetas">
-            <article className="tarjeta-accion tarjeta-dato">
+            <button
+              type="button"
+              className="tarjeta-accion tarjeta-dato ficha-estadistica"
+              onClick={() => setPestana('atencion')}
+            >
               <h3>{atenciones.length}</h3>
               <p>Atenciones registradas</p>
-            </article>
-            <article className="tarjeta-accion tarjeta-dato">
+            </button>
+            <button
+              type="button"
+              className="tarjeta-accion tarjeta-dato ficha-estadistica"
+              onClick={() => setPestana('atencion')}
+            >
               <h3>{odontograma.length}</h3>
               <p>Hallazgos en odontograma</p>
-            </article>
-            <article className="tarjeta-accion tarjeta-dato">
-              <h3>{tratamientos.filter((t) => t.estado !== 'COMPLETADO').length}</h3>
+            </button>
+            <button
+              type="button"
+              className="tarjeta-accion tarjeta-dato ficha-estadistica"
+              onClick={() => setPestana('tratamientos')}
+            >
+              <h3>{procedimientosActivos}</h3>
               <p>Procedimientos activos</p>
-            </article>
-            <article className="tarjeta-accion tarjeta-dato">
+            </button>
+            <button
+              type="button"
+              className="tarjeta-accion tarjeta-dato ficha-estadistica"
+              onClick={() => setPestana('estudios')}
+            >
               <h3>{estudios.length}</h3>
               <p>Estudios y consentimientos</p>
-            </article>
+            </button>
           </div>
 
           {tratamientos.length > 0 && (
@@ -579,52 +694,59 @@ export function FichaPacienteOdontologo() {
             {atenciones.length === 0 ? (
               <p className="dato-secundario">Aún no hay atenciones clínicas registradas.</p>
             ) : (
-              <ul className="flex flex-col gap-3">
+              <ul className="ficha-timeline">
                 {atenciones.map((a) => (
-                  <li key={a.id} className="bg-canvas rounded-card-sm p-4 flex flex-col gap-2">
+                  <li key={a.id} className="ficha-timeline-item">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <strong>
                         {new Date(`${String(a.fechaAtencion).slice(0, 10)}T12:00:00`).toLocaleDateString('es-PE', {
                           day: '2-digit',
-                          month: 'short',
+                          month: 'long',
                           year: 'numeric'
                         })}
                       </strong>
                       <span className="dato-secundario">Atendido por {a.odontologoNombre}</span>
                     </div>
-                    <p className="text-body-sm">
-                      <strong>Antecedentes:</strong> {formatearAntecedentesResumen(a.antecedentes)}
-                    </p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-body-sm">
+                    <div className="text-body-sm">
+                      <span className="ficha-etiqueta block">Antecedentes</span>
+                      {formatearAntecedentesResumen(a.antecedentes)}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-body-sm">
                       {a.diagnosticoBucal && (
-                        <p>
-                          <strong>Diagnóstico:</strong> {a.diagnosticoBucal}
-                        </p>
+                        <div>
+                          <span className="ficha-etiqueta block">Diagnóstico</span>
+                          {a.diagnosticoBucal}
+                        </div>
                       )}
                       {a.pronostico && (
-                        <p>
-                          <strong>Pronóstico:</strong> {a.pronostico}
-                        </p>
+                        <div>
+                          <span className="ficha-etiqueta block">Pronóstico</span>
+                          {a.pronostico}
+                        </div>
                       )}
                       {a.examenExtraoral && (
-                        <p>
-                          <strong>Examen extraoral:</strong> {a.examenExtraoral}
-                        </p>
+                        <div>
+                          <span className="ficha-etiqueta block">Examen extraoral</span>
+                          {a.examenExtraoral}
+                        </div>
                       )}
                       {a.examenIntraoral && (
-                        <p>
-                          <strong>Examen intraoral:</strong> {a.examenIntraoral}
-                        </p>
+                        <div>
+                          <span className="ficha-etiqueta block">Examen intraoral</span>
+                          {a.examenIntraoral}
+                        </div>
                       )}
                       {a.laboratorio && (
-                        <p>
-                          <strong>Laboratorio:</strong> {a.laboratorio}
-                        </p>
+                        <div>
+                          <span className="ficha-etiqueta block">Laboratorio</span>
+                          {a.laboratorio}
+                        </div>
                       )}
                       {a.observaciones && (
-                        <p>
-                          <strong>Observaciones:</strong> {a.observaciones}
-                        </p>
+                        <div>
+                          <span className="ficha-etiqueta block">Observaciones</span>
+                          {a.observaciones}
+                        </div>
                       )}
                     </div>
                   </li>

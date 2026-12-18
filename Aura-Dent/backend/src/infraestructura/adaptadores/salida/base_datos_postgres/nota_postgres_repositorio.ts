@@ -3,7 +3,8 @@ import { parametrosListado, conTransaccion } from './contexto_operacion';
 import { NotaClinica } from '../../../../dominio/modelos/nota_clinica';
 import {
   NotaClinicaDetalle,
-  NotaRepositorioPuerto
+  NotaRepositorioPuerto,
+  PacienteConNotas
 } from '../../../../dominio/puertos/salida/nota_repositorio_puerto';
 
 interface NotaFila {
@@ -15,8 +16,19 @@ interface NotaFila {
 }
 
 interface NotaDetalleFila extends NotaFila {
+  paciente_id: string;
   paciente_nombre: string;
+  paciente_dni: string;
   servicio: string | null;
+  fecha_cita: Date;
+}
+
+interface PacienteConNotasFila {
+  paciente_id: string;
+  paciente_nombre: string;
+  paciente_dni: string;
+  total_notas: number;
+  ultima_nota_en: Date;
 }
 
 export class NotaPostgresRepositorio implements NotaRepositorioPuerto {
@@ -61,7 +73,8 @@ export class NotaPostgresRepositorio implements NotaRepositorioPuerto {
 
   async listarPorOdontologo(odontologoId: string): Promise<NotaClinicaDetalle[]> {
     const { rows } = await this.pool.query<NotaDetalleFila>(
-      `SELECT n.*, u.nombres || ' ' || u.apellidos AS paciente_nombre, c.servicio
+      `SELECT n.*, c.paciente_id, c.servicio, c.fecha AS fecha_cita,
+              u.nombres || ' ' || u.apellidos AS paciente_nombre, u.dni_ce AS paciente_dni
         FROM notas_clinicas n
         JOIN citas c ON c.id = n.cita_id
         JOIN usuarios u ON u.id = c.paciente_id
@@ -70,11 +83,58 @@ export class NotaPostgresRepositorio implements NotaRepositorioPuerto {
         ORDER BY n.creado_en DESC,n.id DESC LIMIT $2 OFFSET $3`,
       [odontologoId,...parametrosListado()]
     );
+    return rows.map((fila) => this.aDetalle(fila));
+  }
+
+  async listarPacientesConNotas(odontologoId: string): Promise<PacienteConNotas[]> {
+    const { rows } = await this.pool.query<PacienteConNotasFila>(
+      `SELECT c.paciente_id,
+              u.nombres || ' ' || u.apellidos AS paciente_nombre,
+              u.dni_ce AS paciente_dni,
+              COUNT(*)::int AS total_notas,
+              MAX(n.creado_en) AS ultima_nota_en
+        FROM notas_clinicas n
+        JOIN citas c ON c.id = n.cita_id
+        JOIN usuarios u ON u.id = c.paciente_id
+        WHERE n.odontologo_id = $1 AND n.eliminado_en IS NULL
+        AND (u.nombres||' '||u.apellidos||' '||u.dni_ce||' '||coalesce(n.contenido,'')) ILIKE $4
+        GROUP BY c.paciente_id, u.nombres, u.apellidos, u.dni_ce
+        ORDER BY paciente_nombre ASC, c.paciente_id ASC
+        LIMIT $2 OFFSET $3`,
+      [odontologoId,...parametrosListado()]
+    );
     return rows.map((fila) => ({
-      ...this.aDominio(fila),
+      pacienteId: fila.paciente_id,
       pacienteNombre: fila.paciente_nombre,
-      servicio: fila.servicio
+      pacienteDni: fila.paciente_dni,
+      totalNotas: fila.total_notas,
+      ultimaNotaEn: new Date(fila.ultima_nota_en)
     }));
+  }
+
+  async listarPorPaciente(odontologoId: string, pacienteId: string): Promise<NotaClinicaDetalle[]> {
+    const { rows } = await this.pool.query<NotaDetalleFila>(
+      `SELECT n.*, c.paciente_id, c.servicio, c.fecha AS fecha_cita,
+              u.nombres || ' ' || u.apellidos AS paciente_nombre, u.dni_ce AS paciente_dni
+        FROM notas_clinicas n
+        JOIN citas c ON c.id = n.cita_id
+        JOIN usuarios u ON u.id = c.paciente_id
+        WHERE n.odontologo_id = $1 AND c.paciente_id = $2 AND n.eliminado_en IS NULL
+        ORDER BY n.creado_en DESC, n.id DESC`,
+      [odontologoId, pacienteId]
+    );
+    return rows.map((fila) => this.aDetalle(fila));
+  }
+
+  private aDetalle(fila: NotaDetalleFila): NotaClinicaDetalle {
+    return {
+      ...this.aDominio(fila),
+      pacienteId: fila.paciente_id,
+      pacienteNombre: fila.paciente_nombre,
+      pacienteDni: fila.paciente_dni,
+      servicio: fila.servicio,
+      fechaCita: new Date(fila.fecha_cita)
+    };
   }
 
   private aDominio(fila: NotaFila): NotaClinica {

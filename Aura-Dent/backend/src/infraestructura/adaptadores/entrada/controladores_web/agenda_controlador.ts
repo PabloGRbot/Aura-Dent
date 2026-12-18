@@ -8,9 +8,12 @@ import {
   EliminarNotaPuerto,
   ListarAgendaPuerto,
   ListarNotasCitaPuerto,
-  ListarNotasOdontologoPuerto
+  ListarNotasOdontologoPuerto,
+  ListarNotasPacientePuerto,
+  ListarPacientesConNotasPuerto
 } from '../../../../dominio/puertos/entrada/gestion_agenda_puerto';
 import { CitaAgendaItem } from '../../../../dominio/puertos/salida/cita_repositorio_puerto';
+import { NotaClinicaDetalle } from '../../../../dominio/puertos/salida/nota_repositorio_puerto';
 import { ErrorAplicacion } from '../../../../compartido/error_aplicacion';
 import { autorizar, SolicitudAutenticada } from '../middlewares/autenticacion_middleware';
 
@@ -38,6 +41,17 @@ function aNotaDto(nota: NotaClinica) {
   };
 }
 
+function aNotaDetalleDto(nota: NotaClinicaDetalle) {
+  return {
+    ...aNotaDto(nota),
+    pacienteId: nota.pacienteId,
+    pacienteNombre: nota.pacienteNombre,
+    pacienteDni: nota.pacienteDni,
+    servicio: nota.servicio,
+    fechaCita: nota.fechaCita
+  };
+}
+
 const ESTADOS_ERROR: Record<string, number> = {
   CITA_NO_ENCONTRADA: 404,
   NOTA_NO_ENCONTRADA: 404,
@@ -62,6 +76,8 @@ export function crearAgendaControlador(
   eliminarNota: EliminarNotaPuerto,
   listarNotasCita: ListarNotasCitaPuerto,
   listarNotasOdontologo: ListarNotasOdontologoPuerto,
+  listarPacientesConNotas: ListarPacientesConNotasPuerto,
+  listarNotasPaciente: ListarNotasPacientePuerto,
   autenticar: RequestHandler
 ): Router {
   const router = Router();
@@ -82,13 +98,39 @@ export function crearAgendaControlador(
     try {
       const { usuarioId } = req as SolicitudAutenticada;
       const notas = await listarNotasOdontologo.listar(usuarioId as string);
+      res.json(notas.map(aNotaDetalleDto));
+    } catch (error) {
+      responderError(res, error);
+    }
+  });
+
+  router.get('/citas/notas/pacientes', async (req: Request, res: Response) => {
+    try {
+      const { usuarioId } = req as SolicitudAutenticada;
+      const pacientes = await listarPacientesConNotas.listar(usuarioId as string);
       res.json(
-        notas.map((nota) => ({
-          ...aNotaDto(nota),
-          pacienteNombre: nota.pacienteNombre,
-          servicio: nota.servicio
+        pacientes.map((paciente) => ({
+          pacienteId: paciente.pacienteId,
+          pacienteNombre: paciente.pacienteNombre,
+          pacienteDni: paciente.pacienteDni,
+          totalNotas: paciente.totalNotas,
+          ultimaNotaEn: paciente.ultimaNotaEn
         }))
       );
+    } catch (error) {
+      responderError(res, error);
+    }
+  });
+
+  router.get('/citas/notas/paciente/:pacienteId', async (req: Request, res: Response) => {
+    if (!ES_UUID.test(req.params.pacienteId)) {
+      res.status(400).json({ mensaje: 'Identificador de paciente inválido.' });
+      return;
+    }
+    try {
+      const { usuarioId } = req as SolicitudAutenticada;
+      const notas = await listarNotasPaciente.listar(usuarioId as string, req.params.pacienteId);
+      res.json(notas.map(aNotaDetalleDto));
     } catch (error) {
       responderError(res, error);
     }

@@ -1,7 +1,7 @@
 import { CitaMedica } from '../../modelos/cita_medica';
 import { NotaClinica } from '../../modelos/nota_clinica';
 import { CitaAgendaItem } from '../salida/cita_repositorio_puerto';
-import { NotaClinicaDetalle } from '../salida/nota_repositorio_puerto';
+import { NotaClinicaDetalle, PacienteConNotas } from '../salida/nota_repositorio_puerto';
 
 export interface ListarAgendaPuerto {
   listar(odontologoId?: string): Promise<CitaAgendaItem[]>;
@@ -29,4 +29,12 @@ export interface ListarNotasCitaPuerto {
 
 export interface ListarNotasOdontologoPuerto {
   listar(odontologoId: string): Promise<NotaClinicaDetalle[]>;
+}
+
+export interface ListarPacientesConNotasPuerto {
+  listar(odontologoId: string): Promise<PacienteConNotas[]>;
+}
+
+export interface ListarNotasPacientePuerto {
+  listar(odontologoId: string, pacienteId: string): Promise<NotaClinicaDetalle[]>;
 }

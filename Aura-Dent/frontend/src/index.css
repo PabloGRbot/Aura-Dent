@@ -754,6 +754,59 @@
   .ficha-chip.alerta {
     @apply bg-red-100 text-red-800 border-red-200 dark:bg-red-950/70 dark:text-red-200 dark:border-red-500/35;
   }
+  .ficha-identidad {
+    @apply flex items-start gap-4 flex-1 min-w-0;
+  }
+  .ficha-avatar {
+    @apply w-16 h-16 rounded-full bg-brand-ink text-hi-yellow font-hedvig text-heading font-bold flex items-center justify-center shrink-0 shadow-sm;
+  }
+  .ficha-cabecera h1 {
+    @apply font-hedvig text-heading font-bold text-deep-ink;
+  }
+  .ficha-datos-contacto {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-1 font-inter text-body-sm text-slate-text mt-1.5;
+  }
+  .ficha-datos-contacto span {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .ficha-chip.alerta svg {
+    @apply shrink-0;
+  }
+  .ficha-acciones-rapidas {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5;
+  }
+  .ficha-accion-rapida {
+    @apply flex items-center gap-3 rounded-card border border-deep-ink/10 bg-surface px-4 py-3.5 text-left font-inter text-body-sm font-semibold text-deep-ink shadow-sm cursor-pointer transition-all duration-200;
+  }
+  .ficha-accion-rapida:hover {
+    @apply border-deep-ink/30 -translate-y-0.5;
+  }
+  .ficha-accion-icono {
+    @apply inline-flex items-center justify-center w-10 h-10 rounded-card-sm bg-soft-meadow text-dental-teal shrink-0;
+  }
+  .ficha-accion-rapida small {
+    @apply block font-inter text-caption font-normal text-slate-text;
+  }
+  .tarjeta-accion.ficha-estadistica {
+    @apply text-left cursor-pointer;
+  }
+  .ficha-timeline {
+    @apply relative flex flex-col gap-3 pl-5;
+  }
+  .ficha-timeline::before {
+    content: '';
+    @apply absolute left-1.5 top-2 bottom-2 w-px bg-deep-ink/15;
+  }
+  .ficha-timeline-item {
+    @apply relative bg-canvas rounded-card-sm p-4 flex flex-col gap-2 border border-deep-ink/10;
+  }
+  .ficha-timeline-item::before {
+    content: '';
+    @apply absolute -left-[19px] top-5 w-2.5 h-2.5 rounded-full bg-dental-teal border-2 border-surface;
+  }
+  .ficha-etiqueta {
+    @apply font-inter text-caption font-bold uppercase tracking-wide text-dental-teal;
+  }
   .ficha-pestanas {
     @apply inline-flex flex-wrap items-center gap-1 bg-soft-meadow rounded-card p-1.5 mb-6 border border-deep-ink/10;
   }

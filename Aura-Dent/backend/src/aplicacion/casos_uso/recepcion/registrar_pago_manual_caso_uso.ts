@@ -19,16 +19,18 @@ export class RegistrarPagoManualCasoUso implements RegistrarPagoManualPuerto {
     if (!cita) {
       throw new ErrorAplicacion('Cita no encontrada', 'CITA_NO_ENCONTRADA');
     }
-    if(!Number.isFinite(solicitud.monto)||solicitud.monto<=0)throw new ErrorAplicacion('El monto debe ser positivo.','DATOS_INVALIDOS');
+    const monto=Math.round(solicitud.monto*100)/100;
+    if(!Number.isFinite(solicitud.monto)||monto<=0)throw new ErrorAplicacion('El monto debe ser positivo.','DATOS_INVALIDOS');
+    if(monto>9999.99)throw new ErrorAplicacion('El monto no puede exceder S/ 9,999.99.','DATOS_INVALIDOS');
     if(!['CONFIRMADA','ATENDIDA','PENDIENTE_PAGO','TEMPORAL'].includes(cita.estado)||
       ['TEMPORAL','PENDIENTE_PAGO'].includes(cita.estado)&&cita.expiraEn&&cita.expiraEn<=new Date()) throw new ErrorAplicacion('La cita ya no admite pagos.','ESTADO_INVALIDO');
     const pendiente=['TEMPORAL','PENDIENTE_PAGO'].includes(cita.estado);
     const existente=pendiente ? await this.pagoRepositorio.buscarPorCitaId(cita.id):null;
-    if(pendiente && solicitud.monto!==(existente?.monto ?? 10)) throw new ErrorAplicacion('Para confirmar registra únicamente el adelanto pendiente.','DATOS_INVALIDOS');
+    if(pendiente && monto!==(existente?.monto ?? 10)) throw new ErrorAplicacion('Para confirmar registra únicamente el adelanto pendiente.','DATOS_INVALIDOS');
     const pago = new Pago(
       existente?.id ?? this.generadorId.generar(),
       solicitud.citaId,
-      solicitud.monto,
+      monto,
       'APROBADO',
       'PEN',
       solicitud.metodo,

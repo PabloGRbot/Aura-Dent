@@ -341,7 +341,21 @@ async function asegurarBaseDatos(): Promise<void> {
 }
 
 async function principal(): Promise<void> {
-  await asegurarBaseDatos();
+  const urlPostgres = variablesEntorno.postgres.url;
+  if (urlPostgres) {
+    console.log('Usando DATABASE_URL/POSTGRES_URL: se omite la creación automática de la base de datos.');
+    try {
+      if (new URL(urlPostgres).port === '6543') {
+        console.warn(
+          'Aviso: el connection string usa el puerto 6543 (transaction pooler). Para db:setup se recomienda usar el puerto 5432 (session pooler o conexión directa) de Supabase.'
+        );
+      }
+    } catch {
+      console.warn('Aviso: no se pudo interpretar el puerto del connection string.');
+    }
+  } else {
+    await asegurarBaseDatos();
+  }
 
   const pool = crearConexionPostgres();
   try {

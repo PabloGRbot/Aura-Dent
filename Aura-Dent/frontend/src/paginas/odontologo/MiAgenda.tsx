@@ -139,6 +139,7 @@ export function MiAgenda() {
                   <thead>
                     <tr>
                       <th>Paciente</th>
+                      <th>DNI / CE</th>
                       <th>Fecha</th>
                       <th>Servicio</th>
                       <th>Acción</th>
@@ -148,6 +149,7 @@ export function MiAgenda() {
                     {disponibles.map((cita) => (
                       <tr key={cita.id}>
                         <td>{cita.pacienteNombre}</td>
+                        <td className="dato-dni">{cita.pacienteDni}</td>
                         <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
                         <td>{cita.servicio ?? 'Consulta general'}</td>
                         <td>
@@ -180,6 +182,7 @@ export function MiAgenda() {
                   <thead>
                     <tr>
                       <th>Paciente</th>
+                      <th>DNI / CE</th>
                       <th>Fecha</th>
                       <th>Servicio</th>
                       <th>Estado</th>
@@ -189,10 +192,8 @@ export function MiAgenda() {
                   <tbody>
                     {mias.map((cita) => (
                       <tr key={cita.id}>
-                        <td>
-                          {cita.pacienteNombre}
-                          <span className="dato-secundario">{cita.pacienteDni}</span>
-                        </td>
+                        <td>{cita.pacienteNombre}</td>
+                        <td className="dato-dni">{cita.pacienteDni}</td>
                         <td className="capitalizar">{formatearFecha(cita.fecha)}</td>
                         <td>{cita.servicio ?? 'Consulta general'}</td>
                         <td>

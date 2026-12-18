@@ -10,6 +10,7 @@ export const variablesEntorno = {
     .filter(Boolean),
   puerto: Number(process.env.PORT ?? 3000),
   postgres: {
+    url: (process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? '').trim(),
     host: process.env.POSTGRES_HOST ?? 'localhost',
     puerto: Number(process.env.POSTGRES_PORT ?? 5432),
     usuario: process.env.POSTGRES_USER ?? 'postgres',

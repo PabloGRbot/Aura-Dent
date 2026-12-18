@@ -282,7 +282,8 @@ export function ComprobantesRecepcion() {
               <tr>
                 <th>Serie - Correlativo</th>
                 <th>Tipo</th>
-                <th>Pago</th>
+                <th>Paciente</th>
+                <th>DNI / CE</th>
                 <th>Total</th>
                 <th>Estado</th>
                 <th>Emitido</th>
@@ -298,7 +299,8 @@ export function ComprobantesRecepcion() {
                       <strong>{c.serie}-{String(c.correlativo).padStart(6, '0')}</strong>
                     </td>
                     <td>{c.tipo}</td>
-                    <td>{pagoAsociado ? `${pagoAsociado.pacienteNombre}` : c.pagoId}</td>
+                    <td>{pagoAsociado ? pagoAsociado.pacienteNombre : c.pagoId}</td>
+                    <td className="dato-dni">{pagoAsociado?.pacienteDni ?? '—'}</td>
                     <td>{formatearSoles(c.total)}</td>
                     <td>
                       <span className={`estado ${c.estado.toLowerCase()}`}>

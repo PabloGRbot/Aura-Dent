@@ -1,4 +1,4 @@
-import { CitaAgenda, NotaClinica, NotaClinicaDetalle } from '../tipos';
+import { CitaAgenda, NotaClinica, NotaClinicaDetalle, PacienteConNotas } from '../tipos';
 import { peticion } from './cliente';
 
 export function obtenerAgenda(pagina = 1, q = '', limite = 10): Promise<CitaAgenda[]> {
@@ -30,6 +30,20 @@ export function obtenerMisNotas(
   return peticion<NotaClinicaDetalle[]>(
     `/api/citas/notas?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
   );
+}
+
+export function obtenerPacientesConNotas(
+  pagina = 1,
+  q = '',
+  limite = 10
+): Promise<PacienteConNotas[]> {
+  return peticion<PacienteConNotas[]>(
+    `/api/citas/notas/pacientes?pagina=${pagina}&limite=${limite}&q=${encodeURIComponent(q)}`
+  );
+}
+
+export function obtenerNotasPaciente(pacienteId: string): Promise<NotaClinicaDetalle[]> {
+  return peticion<NotaClinicaDetalle[]>(`/api/citas/notas/paciente/${pacienteId}`);
 }
 
 export function eliminarNota(notaId: string): Promise<void> {

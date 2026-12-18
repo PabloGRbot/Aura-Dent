@@ -15,6 +15,8 @@ import { AsignarCitaCasoUso } from '../../aplicacion/casos_uso/agenda/asignar_ci
 import { ListarAgendaCasoUso } from '../../aplicacion/casos_uso/agenda/listar_agenda_caso_uso';
 import { ListarNotasCitaCasoUso } from '../../aplicacion/casos_uso/agenda/listar_notas_cita_caso_uso';
 import { ListarNotasOdontologoCasoUso } from '../../aplicacion/casos_uso/agenda/listar_notas_odontologo_caso_uso';
+import { ListarPacientesConNotasCasoUso } from '../../aplicacion/casos_uso/agenda/listar_pacientes_con_notas_caso_uso';
+import { ListarNotasPacienteCasoUso } from '../../aplicacion/casos_uso/agenda/listar_notas_paciente_caso_uso';
 import { ActualizarConfiguracionCasoUso } from '../../aplicacion/casos_uso/configuracion/actualizar_configuracion_caso_uso';
 import { ObtenerConfiguracionCasoUso } from '../../aplicacion/casos_uso/configuracion/obtener_configuracion_caso_uso';
 import { ListarCitasTodasCasoUso } from '../../aplicacion/casos_uso/recepcion/listar_citas_todas_caso_uso';
@@ -129,6 +131,8 @@ export function crearServidor(): Express {
   const eliminarNota = new EliminarNotaCasoUso(notaRepositorio);
   const listarNotasCita = new ListarNotasCitaCasoUso(notaRepositorio);
   const listarNotasOdontologo = new ListarNotasOdontologoCasoUso(notaRepositorio);
+  const listarPacientesConNotas = new ListarPacientesConNotasCasoUso(notaRepositorio);
+  const listarNotasPaciente = new ListarNotasPacienteCasoUso(notaRepositorio);
   const listarCitasTodas = new ListarCitasTodasCasoUso(citaRepositorio);
   const listarPagos = new ListarPagosCasoUso(pagoRepositorio);
   const confirmarPago = operacionesReserva;
@@ -215,6 +219,8 @@ export function crearServidor(): Express {
       eliminarNota,
       listarNotasCita,
       listarNotasOdontologo,
+      listarPacientesConNotas,
+      listarNotasPaciente,
       autenticar
     )
   );

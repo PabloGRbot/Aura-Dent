@@ -245,6 +245,7 @@ export function PagosAdmin() {
             <thead>
               <tr>
                 <th>Paciente</th>
+                <th>DNI / CE</th>
                 <th>Cita</th>
                 <th>Servicio</th>
                 <th>Monto</th>
@@ -255,13 +256,11 @@ export function PagosAdmin() {
             <tbody>
               {pagos.map((pago) => (
                 <tr key={pago.id}>
-                  <td>
-                    {pago.pacienteNombre}
-                    <span className="dato-secundario">{pago.pacienteDni}</span>
-                  </td>
+                  <td>{pago.pacienteNombre}</td>
+                  <td className="dato-dni">{pago.pacienteDni}</td>
                   <td>
                     {formatearFechaCorta(pago.fechaCita)}
-                    <span className="dato-secundario">Cita {pago.estadoCita}</span>
+                    <span className="dato-secundario block">Cita {pago.estadoCita}</span>
                   </td>
                   <td>{pago.servicio ?? 'Consulta general'}</td>
                   <td>{formatearSoles(pago.monto)}</td>

@@ -31,7 +31,9 @@ describe('Seguridad de notas clínicas, configuración y UUIDs', () => {
     actualizar: async () => {},
     eliminar: async () => {},
     listarPorCita: async () => [],
-    listarPorOdontologo: async () => []
+    listarPorOdontologo: async () => [],
+    listarPacientesConNotas: async () => [],
+    listarPorPaciente: async () => []
   };
 
   it('impide que otro odontólogo edite o elimine una nota clínica ajena (IDOR)', async () => {
@@ -99,6 +101,8 @@ describe('Seguridad de notas clínicas, configuración y UUIDs', () => {
         { eliminar: jest.fn() },
         { listar: jest.fn() },
         { listar: jest.fn() },
+        { listar: jest.fn() },
+        { listar: jest.fn() },
         auth
       )
     );
@@ -122,6 +126,11 @@ describe('Seguridad de notas clínicas, configuración y UUIDs', () => {
         headers: { Authorization: `Bearer ${tokenRecepcion}` }
       });
       expect(notaRecepcion.status).toBe(403);
+
+      const historialInvalido = await fetch(`${base}/citas/notas/paciente/no-es-uuid`, {
+        headers: { Authorization: `Bearer ${tokenRecepcion}` }
+      });
+      expect(historialInvalido.status).toBe(400);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
     }
